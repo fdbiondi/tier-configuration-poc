@@ -55,10 +55,6 @@
                     <input id="search-input" oninput="handleSearch(this.value)" type="text" placeholder="Search lessons or modules..."
                            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                 </div>
-                <div class="flex gap-2">
-                    <button onclick="toggleStatusFilter('published')" id="filter-published" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-slate-200 text-slate-500">Published</button>
-                    <button onclick="toggleStatusFilter('draft')" id="filter-draft" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-slate-200 text-slate-500">Draft</button>
-                </div>
             </div>
             <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                 <label class="flex items-center gap-2 cursor-pointer">
@@ -191,7 +187,6 @@
     const state = {
         structure: initialStructure,
         searchTerm: '',
-        statusFilters: { published: true, draft: true },
         assignmentFilters: { assigned: true, unassigned: true },
         isDirty: false,
         dragPayload: null,
@@ -226,7 +221,6 @@
             board.innerHTML = fragments.join('') + renderStandaloneDropzone();
         }
         renderLibrary();
-        syncStatusButtons();
     }
 
     function renderModule(module, index) {
@@ -295,7 +289,6 @@
         const assigned = getAssignedLessons();
         const entries = Object.values(lessonCatalog)
             .filter(item => item.title.toLowerCase().includes(state.searchTerm.toLowerCase()))
-            .filter(item => state.statusFilters[item.status])
             .filter(item => {
                 const isAssigned = assigned.has(item.id);
                 return (isAssigned && state.assignmentFilters.assigned) || (!isAssigned && state.assignmentFilters.unassigned);
@@ -425,28 +418,11 @@
     function handleSearch(value) {
         state.searchTerm = value;
         renderLibrary();
-        syncStatusButtons();
-    }
-
-    function toggleStatusFilter(key) {
-        state.statusFilters[key] = !state.statusFilters[key];
-        syncStatusButtons();
-        renderLibrary();
     }
 
     function toggleAssignmentFilter(key, value) {
         state.assignmentFilters[key] = value;
         renderLibrary();
-    }
-
-    function syncStatusButtons() {
-        ['published', 'draft'].forEach(key => {
-            const btn = document.getElementById(`filter-${key}`);
-            if (!btn) return;
-            btn.classList.toggle('bg-slate-900', state.statusFilters[key]);
-            btn.classList.toggle('text-white', state.statusFilters[key]);
-            btn.classList.toggle('text-slate-500', !state.statusFilters[key]);
-        });
     }
 
     function addModule() {
