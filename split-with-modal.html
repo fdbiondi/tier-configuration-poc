@@ -3,349 +3,705 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Tier Architect | Admin</title>
+    <title>Pre-Recorded Course Admin | Structure</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; overflow: hidden; }
-        
-        /* Column and Layout */
-        .tier-column { min-width: 380px; width: 380px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .scroll-container { display: flex; overflow-x: auto; padding-bottom: 24px; height: calc(100vh - 220px); }
-        .scroll-container::-webkit-scrollbar { height: 8px; }
-        .scroll-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-
-        /* Component Styles */
-        .glass-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .item-inherited { opacity: 0.5; background-color: #f1f5f9; border-style: dashed; cursor: not-allowed !important; }
-        .item-local { border-left: 4px solid #3b82f6; cursor: grab; background-color: white; }
-        .item-local:active { cursor: grabbing; }
-
-        /* Nesting & Dropzones */
-        .nested-content { margin-left: 1.5rem; border-left: 2px solid #e2e8f0; padding-left: 0.75rem; }
-        .module-dropzone { border: 2px dashed transparent; border-radius: 8px; transition: 0.2s; }
-        .module-dropzone.drag-over { border-color: #3b82f6; background-color: #eff6ff; }
-
-        /* Animations */
-        .dirty-pulse { width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
-        
-        .bulk-bar { transform: translateY(-100%); transition: transform 0.3s ease; }
-        .bulk-bar.active { transform: translateY(0); }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .scroll-shadow { box-shadow: inset 0 8px 8px -8px rgba(15,23,42,0.08); }
+        .drag-over { border-color: #3b82f6 !important; background-color: rgba(59,130,246,0.08); }
+        .modal-enter { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-<body>
-
+<body class="bg-slate-50">
 <div class="flex h-screen">
-    <aside class="w-64 bg-slate-900 text-slate-400 flex flex-col border-r border-slate-800 shrink-0">
-        <div class="p-6 text-white font-bold text-xl tracking-tight flex items-center gap-3">
-            <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-blue-500/20"><i class="fas fa-layer-group"></i></div>
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800">
+        <div class="p-6 flex items-center gap-3 text-white font-semibold text-xl tracking-tight">
+            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i class="fas fa-layer-group"></i>
+            </div>
             EduCanvas
         </div>
-        <nav class="flex-1 px-4 space-y-2 mt-6">
-            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-slate-800 transition-colors"><i class="fas fa-home w-8 text-sm"></i> Dashboard</a>
-            <a href="#" class="flex items-center p-3 rounded-xl bg-blue-600/10 text-blue-400 font-semibold"><i class="fas fa-book-open w-8 text-sm"></i> Course Builder</a>
-            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-slate-800 transition-colors"><i class="fas fa-users w-8 text-sm"></i> Students</a>
+        <nav class="flex-1 px-4 space-y-2 text-sm">
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-home text-xs w-4"></i> Dashboard</a>
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-800 text-white" href="#"><i class="fas fa-book-open text-xs w-4"></i> Pre-Recorded Admin</a>
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-users text-xs w-4"></i> Students</a>
         </nav>
     </aside>
 
     <main class="flex-1 flex flex-col min-w-0">
-        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 z-20 shrink-0">
-            <div class="flex items-center gap-6">
-                <h1 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    Tier Configuration <span id="dirty-indicator" class="hidden dirty-pulse"></span>
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
+            <div>
+                <p class="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Pre-Recorded Course</p>
+                <h1 class="text-lg font-bold text-slate-800 flex items-center gap-3">
+                    Structure Screen
+                    <span id="dirty-indicator" class="hidden text-[11px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">Unsaved changes</span>
                 </h1>
-                <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
-                    <button onclick="toggleLock()" id="lock-btn" class="px-3 py-1 text-xs font-bold uppercase flex items-center gap-2 text-slate-600 transition-all hover:text-blue-600">
-                        <i class="fas fa-unlock" id="lock-icon"></i> <span id="lock-text">Editing Mode</span>
-                    </button>
-                </div>
             </div>
             <div class="flex items-center gap-3">
-                <button onclick="addNewModule()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Create Module</button>
-                <button onclick="saveChanges()" class="px-6 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-md shadow-blue-500/20">Save Project</button>
+                <button onclick="openTierModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 flex items-center gap-2">
+                    <i class="fas fa-layer-group text-blue-500"></i> Manage Tiers
+                </button>
+                <button onclick="saveStructure()" class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-xl shadow-md shadow-blue-500/30 text-sm">Save Structure</button>
             </div>
         </header>
 
-        <div id="bulk-bar" class="bulk-bar bg-blue-600 text-white px-8 py-3 flex items-center justify-between z-10 absolute top-16 left-64 right-0 hidden">
-            <div class="flex items-center gap-6">
-                <span id="bulk-text" class="font-bold text-sm">0 Items Selected</span>
-                <p class="text-xs text-blue-100">Drag selected items to a Tier or Module to process in bulk.</p>
-            </div>
-            <button onclick="clearSelection()" class="text-xs font-bold uppercase tracking-wider bg-white/10 px-3 py-1 rounded hover:bg-white/20">Cancel</button>
-        </div>
-
-        <div class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-4 flex-1 max-w-2xl">
+        <section class="border-b border-slate-200 bg-white px-8 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3 flex-1">
                 <div class="relative flex-1">
-                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                    <input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="Find lessons..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm transition-all">
+                    <i class="fas fa-search absolute text-slate-400 left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                    <input id="search-input" oninput="handleSearch(this.value)" type="text" placeholder="Search lessons or modules..."
+                           class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                 </div>
-                <div class="flex items-center gap-4 text-xs font-bold text-slate-500 uppercase tracking-widest whitespace-nowrap px-4">
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked onchange="toggleFilter('assigned', this.checked)" class="w-4 h-4 rounded text-blue-600"> Assigned</label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked onchange="toggleFilter('unassigned', this.checked)" class="w-4 h-4 rounded text-blue-600"> Unassigned</label>
+                <div class="flex gap-2">
+                    <button onclick="toggleStatusFilter('published')" id="filter-published" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-slate-200 text-slate-500">Published</button>
+                    <button onclick="toggleStatusFilter('draft')" id="filter-draft" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-slate-200 text-slate-500">Draft</button>
                 </div>
             </div>
-        </div>
+            <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked onchange="toggleAssignmentFilter('assigned', this.checked)" class="w-4 h-4 text-blue-600 rounded border-slate-300">
+                    Assigned
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked onchange="toggleAssignmentFilter('unassigned', this.checked)" class="w-4 h-4 text-blue-600 rounded border-slate-300">
+                    Unassigned
+                </label>
+            </div>
+        </section>
 
-        <div class="p-8 flex-1 overflow-hidden">
-            <div class="scroll-container gap-6" id="dashboard">
-                <div class="tier-column flex flex-col h-full">
-                    <div class="mb-4 flex items-center justify-between">
-                        <h3 class="font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">Master Library</h3>
-                        <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded-full font-bold" id="lib-count">0</span>
+        <section class="flex-1 px-8 py-6 overflow-hidden">
+            <div class="grid grid-cols-[380px_1fr] gap-6 h-full">
+                <div class="flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Lesson Library</p>
+                                <p class="text-sm font-semibold text-slate-700">All lessons & modules</p>
+                            </div>
+                            <span id="library-count" class="text-[10px] font-black text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full uppercase tracking-widest">0 items</span>
+                        </div>
                     </div>
-                    <div id="library-list" class="glass-card p-3 space-y-2 flex-1 overflow-y-auto bg-slate-50/50"></div>
+                    <div id="lesson-library" class="flex-1 overflow-y-auto p-4 space-y-3 scroll-shadow"></div>
                 </div>
+
+                <div class="flex flex-col bg-white border border-slate-200 rounded-3xl shadow-lg">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-[0.35em] text-slate-400">Course Structure</p>
+                            <p class="text-sm text-slate-500">Drag lessons into modules or keep them standalone. Changes here define the canonical course.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="addModule()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">New Module</button>
+                            <button onclick="addStandaloneLesson()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">New Lesson</button>
+                        </div>
+                    </div>
+                    <div id="structure-board" class="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/60"></div>
                 </div>
-        </div>
+            </div>
+        </section>
     </main>
 </div>
 
+<!-- Tier Modal -->
+<div id="tier-modal" class="fixed inset-0 bg-slate-900/80 hidden z-50">
+    <div class="h-full w-full flex flex-col modal-enter">
+        <header class="bg-white px-10 py-5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <p class="text-[10px] uppercase tracking-[0.3em] text-slate-400 font-black">Tier Management</p>
+                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-3">
+                    Manage Tier Content
+                    <span id="tier-dirty-indicator" class="hidden text-xs text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full font-semibold">Unsaved</span>
+                </h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 border border-slate-200 rounded-full px-3 py-1">
+                    <span>Editing</span>
+                    <button onclick="toggleTierEditing()" class="w-10 h-5 rounded-full bg-slate-200 flex items-center transition-all" id="edit-toggle">
+                        <span class="w-4 h-4 rounded-full bg-white shadow transform transition-all translate-x-1"></span>
+                    </button>
+                </div>
+                <button onclick="closeTierModal(true)" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">Cancel</button>
+                <button onclick="saveTierConfig()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold shadow">Save</button>
+            </div>
+        </header>
+        <div class="flex-1 overflow-hidden bg-slate-50 px-10 py-6">
+            <div class="grid grid-cols-3 gap-5 h-full">
+                <div class="col-span-1 flex flex-col bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm" id="tier-column-base"></div>
+                <div class="col-span-1 flex flex-col bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm" id="tier-column-plus"></div>
+                <div class="col-span-1 flex flex-col bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm" id="tier-column-pro"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
-    // --- Initial State & Data ---
-    let state = {
-        isLocked: false,
-        isDirty: false,
-        searchTerm: '',
-        filters: { assigned: true, unassigned: true },
-        selectedIds: new Set(),
-        collapsed: {}
+    const lessonCatalog = {
+        'lesson-intro': { id: 'lesson-intro', title: '01. Intro to Framework', duration: '12m', status: 'published' },
+        'lesson-routing': { id: 'lesson-routing', title: '02. Dynamic Routing', duration: '25m', status: 'published' },
+        'lesson-state': { id: 'lesson-state', title: '03. State Strategies', duration: '32m', status: 'draft' },
+        'lesson-edge': { id: 'lesson-edge', title: '04. Edge Delivery', duration: '28m', status: 'published' },
+        'lesson-async': { id: 'lesson-async', title: '05. Async Orchestration', duration: '36m', status: 'published' },
+        'lesson-systems': { id: 'lesson-systems', title: '06. Systems Thinking', duration: '45m', status: 'published' },
+        'lesson-governance': { id: 'lesson-governance', title: '07. Governance', duration: '18m', status: 'draft' }
     };
 
-    const rawData = [
-        { id: 'l1', title: '01. Intro to Framework', duration: '12m', type: 'lesson' },
-        { id: 'l2', title: '02. Dynamic Routing', duration: '25m', type: 'lesson' },
-        { id: 'l3', title: '03. Global State Mgmt', duration: '40m', type: 'lesson' },
-        { id: 'l4', title: '04. Edge Functions', duration: '30m', type: 'lesson' },
-        { id: 'm1', title: 'Module: Architecture', type: 'module', children: ['l1', 'l2'] },
-        { id: 'm2', title: 'Module: Advanced Dev', type: 'module', children: [] }
+    const moduleTemplates = {
+        'module-foundations': {
+            type: 'module',
+            id: 'module-foundations',
+            title: 'Module: Architecture Foundations',
+            lessonIds: ['lesson-intro', 'lesson-routing']
+        },
+        'module-systems': {
+            type: 'module',
+            id: 'module-systems',
+            title: 'Module: Systems Design',
+            lessonIds: ['lesson-state', 'lesson-systems']
+        },
+        'module-advanced': {
+            type: 'module',
+            id: 'module-advanced',
+            title: 'Module: Advanced Delivery',
+            lessonIds: ['lesson-edge', 'lesson-async']
+        }
+    };
+
+    const initialStructure = [
+        cloneModule('module-foundations'),
+        { type: 'lesson', id: 'lesson-state' },
+        cloneModule('module-advanced'),
+        { type: 'lesson', id: 'lesson-governance' }
     ];
 
-    let tiers = [
-        { id: 't1', name: 'Standard Edition', localItems: ['m1'] },
-        { id: 't2', name: 'Professional Tier', localItems: ['l3'] },
-        { id: 't3', name: 'Enterprise Bundle', localItems: ['l4', 'm2'] }
+    const tierConfig = [
+        { id: 'base', name: 'Base', accent: 'blue', description: 'Automatically inherits canonical structure', parent: null },
+        { id: 'plus', name: 'Plus', accent: 'purple', description: 'Adds intermediate lessons', parent: 'base' },
+        { id: 'pro', name: 'Pro', accent: 'rose', description: 'Complete catalog', parent: 'plus' }
     ];
 
-    // --- Core Rendering Engine ---
+    const tierOverrides = {
+        base: new Set(['lesson-intro', 'lesson-routing', 'lesson-state']),
+        plus: new Set(['lesson-edge']),
+        pro: new Set(['lesson-async', 'lesson-governance'])
+    };
 
-    function render() {
-        const dashboard = document.getElementById('dashboard');
-        document.querySelectorAll('.tier-instance').forEach(el => el.remove());
-        
-        renderLibrary();
+    const state = {
+        structure: initialStructure,
+        searchTerm: '',
+        statusFilters: { published: true, draft: true },
+        assignmentFilters: { assigned: true, unassigned: true },
+        isDirty: false,
+        dragPayload: null,
+        tierModalOpen: false,
+        tierViewMode: { base: 'tier', plus: 'tier', pro: 'tier' },
+        tierEditingEnabled: true,
+        tierDirty: false
+    };
 
-        let inheritedIds = [];
-        tiers.forEach((tier, index) => {
-            const tierCol = document.createElement('div');
-            tierCol.className = 'tier-column tier-instance flex flex-col h-full group';
-            const currentInherited = [...inheritedIds];
-            inheritedIds = [...inheritedIds, ...tier.localItems];
-
-            tierCol.innerHTML = `
-                <div class="mb-4 flex items-center justify-between">
-                    <div>
-                        <h3 class="font-bold text-slate-800 text-sm">${tier.name}</h3>
-                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Level ${index + 1} • Additive</p>
-                    </div>
-                    <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button class="p-1 text-slate-400 hover:text-slate-600"><i class="fas fa-cog text-xs"></i></button>
-                    </div>
-                </div>
-                <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all" 
-                     ondragover="e => e.preventDefault()" ondrop="handleDrop(event, '${tier.id}')">
-                    
-                    ${currentInherited.length > 0 ? `
-                        <div class="flex items-center gap-2 mb-2"><div class="h-[1px] flex-1 bg-slate-100"></div><span class="text-[9px] font-bold text-slate-300 tracking-widest uppercase">Inherited</span><div class="h-[1px] flex-1 bg-slate-100"></div></div>
-                        ${currentInherited.map(id => renderComponent(id, true, tier.id)).join('')}
-                    ` : ''}
-
-                    <div class="flex items-center gap-2 mt-4 mb-2"><div class="h-[1px] flex-1 bg-blue-50"></div><span class="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Local</span><div class="h-[1px] flex-1 bg-blue-50"></div></div>
-                    ${tier.localItems.map((id, idx) => renderComponent(id, false, tier.id, idx)).join('')}
-                    
-                    ${!state.isLocked && tier.localItems.length === 0 ? `
-                        <div class="border-2 border-dashed border-slate-100 rounded-xl py-12 text-center text-[11px] text-slate-400 font-medium">Drop items to add to this tier</div>
-                    ` : ''}
-                </div>
-            `;
-            dashboard.appendChild(tierCol);
-        });
+    function cloneModule(templateId) {
+        const template = moduleTemplates[templateId];
+        return {
+            type: 'module',
+            id: template.id,
+            title: template.title,
+            lessonIds: [...template.lessonIds],
+            collapsed: false
+        };
     }
 
-    function renderComponent(id, isInherited, tierId, index) {
-        const item = rawData.find(i => i.id === id);
-        if (!item) return '';
-        const isModule = item.type === 'module';
-        const isCollapsed = state.collapsed[`${tierId}_${id}`];
+    function renderStructure() {
+        const board = document.getElementById('structure-board');
+        const fragments = state.structure.map((item, index) => {
+            if (item.type === 'module') {
+                return renderModule(item, index);
+            }
+            return renderStandaloneLesson(item, index);
+        });
+        if (fragments.length === 0) {
+            board.innerHTML = '<div class="border-2 border-dashed border-slate-200 rounded-2xl bg-white text-center py-12 text-sm text-slate-400">Drag lessons here to build the canonical course.</div>';
+        } else {
+            board.innerHTML = fragments.join('') + renderStandaloneDropzone();
+        }
+        renderLibrary();
+        syncStatusButtons();
+    }
 
+    function renderModule(module, index) {
+        const lessons = module.lessonIds.map((lessonId, idx) => renderLessonRow(lessonId, module.id, idx)).join('');
         return `
-            <div class="mb-2 ${isModule && !isInherited && !state.isLocked ? 'module-dropzone' : ''}" 
-                 ${isModule && !isInherited ? `ondragover="handleModDragOver(event)" ondragleave="handleModDragLeave(event)" ondrop="handleModDrop(event, '${id}')"` : ''}>
-                <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white shadow-sm transition-all ${isInherited ? 'item-inherited' : 'item-local hover:shadow-md'}"
-                     ${!isInherited && !state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${id}')"` : ''}>
-                    
-                    <div class="flex flex-col gap-1 ${isInherited ? 'hidden' : ''}">
-                        <button onclick="moveItem('${tierId}', ${index}, -1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
-                        <button onclick="moveItem('${tierId}', ${index}, 1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-100">
+                    <button class="text-xs text-slate-400 hover:text-slate-600" onclick="toggleModuleCollapse('${module.id}')">
+                        <i class="fas ${module.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'}"></i>
+                    </button>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-slate-800">${module.title}</p>
+                        <p class="text-[11px] text-slate-400 uppercase tracking-widest">Module Container</p>
                     </div>
-
-                    <div class="w-8 h-8 rounded-lg flex items-center justify-center ${isModule ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-400'}">
-                        <i class="fas ${isModule ? 'fa-folder' : 'fa-file-alt'} text-xs"></i>
+                    <div class="flex gap-2">
+                        <button onclick="moveStructureItem(${index}, -1)" class="text-slate-300 hover:text-blue-500 text-xs"><i class="fas fa-chevron-up"></i></button>
+                        <button onclick="moveStructureItem(${index}, 1)" class="text-slate-300 hover:text-blue-500 text-xs"><i class="fas fa-chevron-down"></i></button>
+                        <button onclick="removeModule(${index})" class="text-slate-300 hover:text-red-500 text-xs"><i class="fas fa-trash-alt"></i></button>
                     </div>
-
-                    <div class="flex-1 min-w-0">
-                        <div class="text-[11px] font-bold text-slate-700 truncate">${item.title}</div>
-                        ${isModule ? `<div class="text-[9px] text-amber-600/60 font-black uppercase tracking-tighter">Module Container</div>` : `<div class="text-[9px] text-slate-400 uppercase font-medium">${item.duration}</div>`}
-                    </div>
-
-                    ${isModule ? `
-                        <button onclick="toggleCollapse('${tierId}', '${id}')" class="text-slate-400 hover:text-blue-600 p-2 transition-transform ${isCollapsed ? '' : 'rotate-90'}">
-                            <i class="fas fa-chevron-right text-xs"></i>
-                        </button>
-                    ` : ''}
-
-                    ${!isInherited && !state.isLocked ? `
-                        <button onclick="removeItem('${tierId}', '${id}')" class="text-slate-200 hover:text-red-500 p-1"><i class="fas fa-times-circle text-sm"></i></button>
-                    ` : `<i class="fas fa-lock text-[10px] text-slate-300"></i>`}
                 </div>
-                ${isModule && !isCollapsed ? `
-                    <div class="nested-content mt-2 space-y-2">
-                        ${item.children.length === 0 ? `<div class="p-3 border border-dashed border-slate-100 rounded-lg text-center text-[10px] text-slate-300">Empty Module</div>` : ''}
-                        ${item.children.map(childId => renderComponent(childId, isInherited, tierId)).join('')}
-                    </div>
-                ` : ''}
+                <div class="${module.collapsed ? 'hidden' : 'block'} px-4 py-3 space-y-2" id="module-${module.id}" ondragover="allowDrop(event)" ondragleave="event.currentTarget.classList.remove('drag-over')" ondrop="handleModuleDrop(event, '${module.id}')">
+                    ${lessons || '<div class="border border-dashed border-slate-200 rounded-xl text-[11px] text-slate-400 py-4 text-center">Drag lessons here</div>'}
+                </div>
             </div>
         `;
     }
 
-    function renderLibrary() {
-        const libList = document.getElementById('library-list');
-        const assignedIds = new Set(tiers.flatMap(t => t.localItems));
-        
-        const filtered = rawData.filter(item => {
-            const matchesSearch = item.title.toLowerCase().includes(state.searchTerm.toLowerCase());
-            const isAssigned = assignedIds.has(item.id);
-            const matchesFilter = (isAssigned && state.filters.assigned) || (!isAssigned && state.filters.unassigned);
-            return matchesSearch && matchesFilter;
-        });
+    function renderStandaloneLesson(item, index) {
+        return renderLessonRow(item.id, null, index, true);
+    }
 
-        libList.innerHTML = filtered.map(item => `
-            <div class="glass-card p-3 flex items-center gap-3 transition-all hover:border-blue-300 group ${state.selectedIds.has(item.id) ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-400' : ''}" 
-                 draggable="${!state.isLocked}" ondragstart="handleDragStart(event, '${item.id}')">
-                <input type="checkbox" ${state.selectedIds.has(item.id) ? 'checked' : ''} onchange="toggleSelection('${item.id}')" class="w-4 h-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500">
-                <div class="flex-1 cursor-grab active:cursor-grabbing">
-                    <div class="text-xs font-bold text-slate-700">${item.title}</div>
-                    <div class="text-[9px] text-slate-400 uppercase tracking-widest font-bold">${item.type}</div>
+    function renderLessonRow(lessonId, moduleId, index, isStandalone = false) {
+        const lesson = lessonCatalog[lessonId];
+        const assignedLabel = moduleId ? `In ${moduleTemplates[moduleId]?.title || 'Module'}` : 'Standalone';
+        return `
+            <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm hover:border-blue-300 transition"
+                 draggable="true"
+                 ondragstart="handleLessonDragStart(event, '${lessonId}')"
+                 ondragend="clearDragPayload()">
+                <div class="flex flex-col gap-1 text-slate-400 ${isStandalone ? 'hidden' : ''}">
+                    <button onclick="moveLesson('${moduleId}', ${index}, -1)" class="text-[10px] hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
+                    <button onclick="moveLesson('${moduleId}', ${index}, 1)" class="text-[10px] hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
                 </div>
-                <i class="fas fa-grip-vertical text-slate-200 group-hover:text-blue-300 transition-colors"></i>
+                <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-slate-700 truncate">${lesson.title}</p>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                        <span class="uppercase tracking-widest">${lesson.duration}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${lesson.status === 'draft' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">${lesson.status}</span>
+                        <span class="text-slate-400">${assignedLabel}</span>
+                    </div>
+                </div>
+                <button onclick="removeLesson('${lessonId}')" class="text-slate-300 hover:text-red-500 text-sm"><i class="fas fa-times"></i></button>
             </div>
-        `).join('');
-        document.getElementById('lib-count').innerText = filtered.length;
+        `;
     }
 
-    // --- Interaction Logic ---
-
-    function handleDragStart(e, id) {
-        if (!state.selectedIds.has(id)) { clearSelection(); state.selectedIds.add(id); }
-        e.dataTransfer.setData('text/plain', 'bulk_transfer');
-        renderLibrary();
+    function renderStandaloneDropzone() {
+        return `<div class="border-2 border-dashed border-slate-300 rounded-2xl text-center py-6 text-sm text-slate-400" ondragover="allowDrop(event)" ondragleave="event.currentTarget.classList.remove('drag-over')" ondrop="handleStandaloneDrop(event)">Drop lessons here to keep them standalone</div>`;
     }
 
-    function handleDrop(e, targetTierId) {
-        e.preventDefault();
-        if (state.isLocked) return;
-        const tier = tiers.find(t => t.id === targetTierId);
-        state.selectedIds.forEach(id => {
-            if (!tier.localItems.includes(id)) {
-                tier.localItems.push(id);
-                setDirty(true);
+    function renderLibrary() {
+        const list = document.getElementById('lesson-library');
+        const assigned = getAssignedLessons();
+        const entries = Object.values(lessonCatalog)
+            .filter(item => item.title.toLowerCase().includes(state.searchTerm.toLowerCase()))
+            .filter(item => state.statusFilters[item.status])
+            .filter(item => {
+                const isAssigned = assigned.has(item.id);
+                return (isAssigned && state.assignmentFilters.assigned) || (!isAssigned && state.assignmentFilters.unassigned);
+            })
+            .map(item => `
+                <div class="flex items-center gap-3 border border-slate-200 rounded-2xl px-3 py-2.5 bg-slate-50 hover:bg-white transition shadow-sm"
+                     draggable="true"
+                     ondragstart="handleLessonDragStart(event, '${item.id}')"
+                     ondragend="clearDragPayload()">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center ${assigned.has(item.id) ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400'}">
+                        <i class="fas fa-file-alt text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-slate-700 truncate">${item.title}</p>
+                        <div class="text-[11px] text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <span>${item.status}</span>
+                            <span>${item.duration}</span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest ${assigned.has(item.id) ? 'text-blue-500' : 'text-emerald-500'}">${assigned.has(item.id) ? 'Assigned' : 'Library'}</span>
+                </div>
+            `);
+        list.innerHTML = entries.join('') || '<div class="text-center text-sm text-slate-400 py-8">No lessons match your filters.</div>';
+        document.getElementById('library-count').innerText = `${entries.length} items`;
+    }
+
+    function handleLessonDragStart(event, lessonId) {
+        state.dragPayload = { lessonId };
+        event.dataTransfer.setData('text/plain', lessonId);
+        event.dataTransfer.effectAllowed = 'move';
+    }
+
+    function clearDragPayload() {
+        state.dragPayload = null;
+    }
+
+    function allowDrop(event) {
+        event.preventDefault();
+        event.currentTarget.classList.add('drag-over');
+    }
+
+    function handleModuleDrop(event, moduleId) {
+        event.preventDefault();
+        event.currentTarget.classList.remove('drag-over');
+        const lessonId = state.dragPayload?.lessonId;
+        if (!lessonId) return;
+        moveLessonToModule(lessonId, moduleId);
+        setDirty(true);
+        renderStructure();
+        clearDragPayload();
+    }
+
+    function handleStandaloneDrop(event) {
+        event.preventDefault();
+        event.currentTarget.classList.remove('drag-over');
+        const lessonId = state.dragPayload?.lessonId;
+        if (!lessonId) return;
+        moveLessonToStandalone(lessonId);
+        setDirty(true);
+        renderStructure();
+        clearDragPayload();
+    }
+
+    function moveLessonToModule(lessonId, moduleId) {
+        removeLessonFromStructure(lessonId);
+        const module = state.structure.find(item => item.type === 'module' && item.id === moduleId);
+        if (module && !module.lessonIds.includes(lessonId)) {
+            module.lessonIds.push(lessonId);
+        }
+    }
+
+    function moveLessonToStandalone(lessonId) {
+        removeLessonFromStructure(lessonId);
+        state.structure.push({ type: 'lesson', id: lessonId });
+    }
+
+    function removeLessonFromStructure(lessonId) {
+        state.structure.forEach(item => {
+            if (item.type === 'module') {
+                item.lessonIds = item.lessonIds.filter(id => id !== lessonId);
             }
         });
-        clearSelection();
-        render();
+        state.structure = state.structure.filter(item => !(item.type === 'lesson' && item.id === lessonId));
     }
 
-    function handleModDrop(e, moduleId) {
-        e.preventDefault(); e.stopPropagation();
-        handleModDragLeave(e);
-        const module = rawData.find(m => m.id === moduleId);
-        
-        state.selectedIds.forEach(id => {
-            // Rule: Relocate means remove from high-level tier and put into module
-            tiers.forEach(t => t.localItems = t.localItems.filter(li => li !== id));
-            if (!module.children.includes(id)) module.children.push(id);
-        });
-        clearSelection();
+    function moveStructureItem(index, direction) {
+        const target = index + direction;
+        if (target < 0 || target >= state.structure.length) return;
+        [state.structure[index], state.structure[target]] = [state.structure[target], state.structure[index]];
         setDirty(true);
-        render();
+        renderStructure();
     }
 
-    function toggleSelection(id) {
-        state.selectedIds.has(id) ? state.selectedIds.delete(id) : state.selectedIds.add(id);
-        const bar = document.getElementById('bulk-bar');
-        bar.classList.toggle('hidden', state.selectedIds.size === 0);
-        bar.classList.toggle('active', state.selectedIds.size > 0);
-        document.getElementById('bulk-text').innerText = `${state.selectedIds.size} Items Selected`;
+    function moveLesson(moduleId, index, direction) {
+        if (!moduleId) return;
+        const module = state.structure.find(item => item.type === 'module' && item.id === moduleId);
+        if (!module) return;
+        const target = index + direction;
+        if (target < 0 || target >= module.lessonIds.length) return;
+        [module.lessonIds[index], module.lessonIds[target]] = [module.lessonIds[target], module.lessonIds[index]];
+        setDirty(true);
+        renderStructure();
+    }
+
+    function removeLesson(lessonId) {
+        removeLessonFromStructure(lessonId);
+        setDirty(true);
+        renderStructure();
+    }
+
+    function removeModule(index) {
+        const module = state.structure[index];
+        if (module?.type !== 'module') return;
+        module.lessonIds.forEach(id => state.structure.push({ type: 'lesson', id }));
+        state.structure.splice(index, 1);
+        setDirty(true);
+        renderStructure();
+    }
+
+    function toggleModuleCollapse(moduleId) {
+        const module = state.structure.find(item => item.type === 'module' && item.id === moduleId);
+        if (!module) return;
+        module.collapsed = !module.collapsed;
+        renderStructure();
+    }
+
+    function handleSearch(value) {
+        state.searchTerm = value;
+        renderLibrary();
+        syncStatusButtons();
+    }
+
+    function toggleStatusFilter(key) {
+        state.statusFilters[key] = !state.statusFilters[key];
+        syncStatusButtons();
         renderLibrary();
     }
 
-    function setDirty(val) {
-        state.isDirty = val;
-        document.getElementById('dirty-indicator').classList.toggle('hidden', !val);
+    function toggleAssignmentFilter(key, value) {
+        state.assignmentFilters[key] = value;
+        renderLibrary();
     }
 
-    function saveChanges() {
-        setDirty(false);
-        alert("Curriculum persisted to database successfully.");
+    function syncStatusButtons() {
+        ['published', 'draft'].forEach(key => {
+            const btn = document.getElementById(`filter-${key}`);
+            if (!btn) return;
+            btn.classList.toggle('bg-slate-900', state.statusFilters[key]);
+            btn.classList.toggle('text-white', state.statusFilters[key]);
+            btn.classList.toggle('text-slate-500', !state.statusFilters[key]);
+        });
     }
 
-    function toggleLock() {
-        state.isLocked = !state.isLocked;
-        document.getElementById('lock-icon').className = state.isLocked ? 'fas fa-lock' : 'fas fa-unlock';
-        document.getElementById('lock-text').innerText = state.isLocked ? 'View Only' : 'Editing Mode';
-        render();
-    }
-
-    function moveItem(tierId, index, dir) {
-        const tier = tiers.find(t => t.id === tierId);
-        const target = index + dir;
-        if (target >= 0 && target < tier.localItems.length) {
-            [tier.localItems[index], tier.localItems[target]] = [tier.localItems[target], tier.localItems[index]];
-            setDirty(true);
-            render();
-        }
-    }
-
-    // Standard Utility Handlers
-    function toggleCollapse(t, m) { state.collapsed[`${t}_${m}`] = !state.collapsed[`${t}_${m}`]; render(); }
-    function handleSearch(v) { state.searchTerm = v; renderLibrary(); }
-    function toggleFilter(k, v) { state.filters[k] = v; renderLibrary(); }
-    function clearSelection() { state.selectedIds.clear(); document.getElementById('bulk-bar').classList.add('hidden'); renderLibrary(); }
-    function removeItem(tId, lId) {
-        const tier = tiers.find(t => t.id === tId);
-        tier.localItems = tier.localItems.filter(i => i !== lId);
+    function addModule() {
+        const name = prompt('Module name');
+        if (!name) return;
+        const id = `module-${Date.now()}`;
+        state.structure.push({ type: 'module', id, title: name, lessonIds: [], collapsed: false });
+        moduleTemplates[id] = { type: 'module', id, title: name, lessonIds: [] };
         setDirty(true);
-        render();
-    }
-    function handleModDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
-    function handleModDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
-    function addNewModule() {
-        const name = prompt("Module Name:");
-        if (name) {
-            rawData.push({ id: 'm' + Date.now(), title: name, type: 'module', children: [] });
-            setDirty(true);
-            render();
-        }
+        renderStructure();
     }
 
-    // Safety: Confirm Leave
-    window.addEventListener('beforeunload', (e) => {
-        if (state.isDirty) { e.preventDefault(); e.returnValue = ''; }
+    function addStandaloneLesson() {
+        const name = prompt('Lesson title');
+        if (!name) return;
+        const id = `lesson-${Date.now()}`;
+        lessonCatalog[id] = { id, title: name, duration: '10m', status: 'draft' };
+        state.structure.push({ type: 'lesson', id });
+        setDirty(true);
+        renderStructure();
+    }
+
+    function getAssignedLessons() {
+        const ids = new Set();
+        state.structure.forEach(item => {
+            if (item.type === 'module') {
+                item.lessonIds.forEach(id => ids.add(id));
+            } else {
+                ids.add(item.id);
+            }
+        });
+        return ids;
+    }
+
+    function setDirty(value) {
+        state.isDirty = value;
+        document.getElementById('dirty-indicator').classList.toggle('hidden', !value);
+    }
+
+    function saveStructure() {
+        setDirty(false);
+        alert('Structure saved to server.');
+    }
+
+    // Tier Modal Logic
+    function openTierModal() {
+        state.tierModalOpen = true;
+        state.tierDirty = false;
+        document.getElementById('tier-modal').classList.remove('hidden');
+        renderTierModal();
+    }
+
+    function closeTierModal(confirmLeave) {
+        if (confirmLeave && state.tierDirty && !confirm('Discard unsaved tier changes?')) {
+            return;
+        }
+        state.tierModalOpen = false;
+        document.getElementById('tier-modal').classList.add('hidden');
+    }
+
+    function renderTierModal() {
+        tierConfig.forEach(config => {
+            const column = document.getElementById(`tier-column-${config.id}`);
+            if (!column) return;
+            column.innerHTML = `
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-black uppercase tracking-[0.35em] text-${config.accent}-500">${config.name}</p>
+                        <p class="text-xs text-slate-500">${config.description}</p>
+                    </div>
+                    <div class="flex rounded-full border border-slate-200 overflow-hidden text-[11px] font-semibold">
+                        <button class="px-3 py-1 ${state.tierViewMode[config.id] === 'tier' ? 'bg-slate-900 text-white' : 'text-slate-500'}" onclick="setTierViewMode('${config.id}', 'tier')">Tier View</button>
+                        <button class="px-3 py-1 ${state.tierViewMode[config.id] === 'full' ? 'bg-slate-900 text-white' : 'text-slate-500'}" onclick="setTierViewMode('${config.id}', 'full')">Full Structure</button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-y-auto p-5 space-y-3" id="tier-content-${config.id}">
+                    ${renderTierContent(config.id)}
+                </div>
+            `;
+        });
+        document.getElementById('tier-dirty-indicator').classList.toggle('hidden', !state.tierDirty);
+        const toggle = document.getElementById('edit-toggle');
+        toggle.classList.toggle('bg-blue-600', state.tierEditingEnabled);
+        toggle.firstElementChild.classList.toggle('translate-x-5', state.tierEditingEnabled);
+    }
+
+    function renderTierContent(tierId) {
+        const viewMode = state.tierViewMode[tierId];
+        const fragments = [];
+        state.structure.forEach(item => {
+            if (item.type === 'module') {
+                const moduleBlock = renderTierModule(tierId, item);
+                if (viewMode === 'tier') {
+                    if (moduleBlock.hasActive) fragments.push(moduleBlock.html);
+                } else {
+                    fragments.push(moduleBlock.html);
+                }
+            } else {
+                const lessonBlock = renderTierLesson(tierId, item.id);
+                if (viewMode === 'tier') {
+                    if (lessonBlock.active) fragments.push(lessonBlock.html);
+                } else {
+                    fragments.push(lessonBlock.html);
+                }
+            }
+        });
+        return fragments.join('') || '<div class="text-center text-sm text-slate-400 py-10">No lessons active for this tier.</div>';
+    }
+
+    function renderTierModule(tierId, module) {
+        const lessonBlocks = module.lessonIds.map(id => renderTierLesson(tierId, id));
+        const activeLessons = lessonBlocks.filter(block => block.active);
+        const totalLessons = lessonBlocks.length;
+        const allActive = totalLessons > 0 && lessonBlocks.every(block => block.active);
+        const inheritedOnly = activeLessons.every(block => block.inherited) && activeLessons.length > 0;
+        const partial = activeLessons.length > 0 && !allActive;
+        const hasActive = activeLessons.length > 0;
+        const checkbox = renderTierCheckbox({
+            tierId,
+            moduleId: module.id,
+            locked: inheritedOnly,
+            checked: allActive,
+            indeterminate: partial,
+            onClick: `toggleModuleSelection('${tierId}', '${module.id}')`
+        });
+
+        const lessonHtml = lessonBlocks.map(block => block.html).join('');
+        return {
+            hasActive,
+            html: `
+                <div class="border border-slate-200 rounded-2xl p-4 bg-white shadow-sm">
+                    <div class="flex items-center gap-3 mb-3">
+                        ${checkbox}
+                        <div class="flex-1">
+                            <p class="text-sm font-semibold text-slate-800">${module.title}</p>
+                            <p class="text-[11px] text-slate-400 uppercase tracking-widest">Module</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2 pl-8">
+                        ${lessonHtml}
+                    </div>
+                </div>
+            `
+        };
+    }
+
+    function renderTierLesson(tierId, lessonId) {
+        const stateInfo = getLessonStateForTier(tierId, lessonId);
+        const checkbox = renderTierCheckbox({
+            tierId,
+            lessonId,
+            locked: stateInfo.inherited,
+            checked: stateInfo.active,
+            onClick: `toggleLessonSelection('${tierId}', '${lessonId}')`
+        });
+        const lesson = lessonCatalog[lessonId];
+        return {
+            active: stateInfo.active,
+            inherited: stateInfo.inherited,
+            html: `
+                <div class="flex items-center gap-3 border border-slate-200 rounded-xl px-3 py-2 ${stateInfo.inherited ? 'bg-slate-50 opacity-70' : 'bg-white'}">
+                    ${checkbox}
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-slate-700">${lesson.title}</p>
+                        <p class="text-[11px] uppercase tracking-widest text-slate-400">${stateInfo.inherited ? 'Inherited' : 'Owned'} • ${lesson.duration}</p>
+                    </div>
+                </div>
+            `
+        };
+    }
+
+    function renderTierCheckbox({ tierId, lessonId, moduleId, locked, checked, indeterminate, onClick }) {
+        const label = moduleId ? moduleId : lessonId;
+        const classes = ['w-5 h-5 rounded border flex items-center justify-center text-[10px]'];
+        classes.push(checked ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-300 text-slate-400');
+        if (indeterminate) classes.push('bg-blue-50 border-blue-400 text-blue-500');
+        const disabledAttr = locked || !state.tierEditingEnabled ? 'disabled' : '';
+        return `
+            <button ${disabledAttr} aria-label="${label}" class="${classes.join(' ')}" onclick="${locked ? '' : onClick}">
+                ${locked ? '<i class="fas fa-lock text-[10px]"></i>' : indeterminate ? '<i class="fas fa-minus"></i>' : checked ? '<i class="fas fa-check"></i>' : ''}
+            </button>
+        `;
+    }
+
+    function getLessonStateForTier(tierId, lessonId) {
+        const overrides = tierOverrides[tierId];
+        const owns = overrides.has(lessonId);
+        const tier = tierConfig.find(t => t.id === tierId);
+        if (owns) return { active: true, inherited: false };
+        if (!tier.parent) return { active: false, inherited: false };
+        const upstream = getLessonStateForTier(tier.parent, lessonId);
+        if (upstream.active) return { active: true, inherited: true };
+        return { active: false, inherited: false };
+    }
+
+    function setTierViewMode(tierId, mode) {
+        state.tierViewMode[tierId] = mode;
+        renderTierModal();
+    }
+
+    function toggleLessonSelection(tierId, lessonId) {
+        if (!state.tierEditingEnabled) return;
+        const stateInfo = getLessonStateForTier(tierId, lessonId);
+        if (stateInfo.inherited) return;
+        const overrides = tierOverrides[tierId];
+        if (overrides.has(lessonId)) {
+            overrides.delete(lessonId);
+        } else {
+            overrides.add(lessonId);
+        }
+        markTierDirty();
+        renderTierModal();
+    }
+
+    function toggleModuleSelection(tierId, moduleId) {
+        if (!state.tierEditingEnabled) return;
+        const module = state.structure.find(item => item.type === 'module' && item.id === moduleId);
+        if (!module) return;
+        const lessons = module.lessonIds;
+        const allActive = lessons.every(id => getLessonStateForTier(tierId, id).active);
+        lessons.forEach(id => {
+            const stateInfo = getLessonStateForTier(tierId, id);
+            if (allActive) {
+                if (!stateInfo.inherited) tierOverrides[tierId].delete(id);
+            } else {
+                if (!stateInfo.active) tierOverrides[tierId].add(id);
+            }
+        });
+        markTierDirty();
+        renderTierModal();
+    }
+
+    function toggleTierEditing() {
+        state.tierEditingEnabled = !state.tierEditingEnabled;
+        renderTierModal();
+    }
+
+    function markTierDirty() {
+        state.tierDirty = true;
+    }
+
+    function saveTierConfig() {
+        state.tierDirty = false;
+        alert('Tier configuration saved.');
+        closeTierModal(false);
+    }
+
+    window.addEventListener('beforeunload', (event) => {
+        if (state.isDirty || state.tierDirty) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
     });
 
-    render();
+    renderStructure();
 </script>
 </body>
 </html>
