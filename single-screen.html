@@ -164,12 +164,7 @@
                 <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all"
                      ondragover="handleTierDragOver(event)" ondrop="handleDrop(event, '${tier.id}')">
 
-                    ${currentInherited.length > 0 ? `
-                        <div class="flex items-center gap-2 mb-2"><div class="h-[1px] flex-1 bg-slate-100"></div><span class="text-[9px] font-bold text-slate-300 tracking-widest uppercase">Inherited</span><div class="h-[1px] flex-1 bg-slate-100"></div></div>
-                        ${currentInherited.map(id => renderComponent(id, true, tier.id)).join('')}
-                    ` : ''}
-
-                <div class="flex items-center gap-2 mt-4 mb-2"><div class="h-[1px] flex-1 bg-blue-50"></div><span class="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Local</span><div class="h-[1px] flex-1 bg-blue-50 drag-target"></div></div>
+                    ${currentInherited.map(id => renderComponent(id, true, tier.id)).join('')}
                     ${tier.localItems.map((id, idx) => renderComponent(id, false, tier.id, idx)).join('')}
 
                     ${!state.isLocked && tier.localItems.length === 0 ? `
