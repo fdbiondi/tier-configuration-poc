@@ -53,6 +53,14 @@
             <a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-800 text-white" href="#"><i class="fas fa-book-open text-xs w-4"></i> Pre-Recorded Admin</a>
             <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-users text-xs w-4"></i> Students</a>
         </nav>
+        <div class="px-4 py-5 border-t border-slate-800 space-y-2">
+            <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Dataset</p>
+            <select id="dataset-picker" onchange="changeDataset(this.value)" class="w-full text-sm font-semibold text-slate-900 bg-white/90 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="starter">Starter Demo</option>
+                <option value="coursera">Sample: Intro to Machine Learning</option>
+            </select>
+            <p id="dataset-description" class="text-[11px] text-slate-400 leading-snug"></p>
+        </div>
     </aside>
 
     <main class="flex-1 flex flex-col min-w-0">
@@ -121,28 +129,95 @@
         filters: { assigned: true, unassigned: true },
         selectedIds: new Set(),
         collapsed: {},
-        isDragging: false
+        isDragging: false,
+        currentDataset: 'starter'
     };
 
-    const rawData = [
-        { id: 'l1', title: '01. Intro to Framework', duration: '12m', type: 'lesson' },
-        { id: 'l2', title: '02. Dynamic Routing', duration: '25m', type: 'lesson' },
-        { id: 'l3', title: '03. Global State Mgmt', duration: '40m', type: 'lesson' },
-        { id: 'l4', title: '04. Edge Functions', duration: '30m', type: 'lesson' },
-        { id: 'm1', title: 'Module: Architecture', type: 'module', children: ['l1', 'l2'] },
-        { id: 'm2', title: 'Module: Advanced Dev', type: 'module', children: [] }
-    ];
+const datasetTemplates = {
+        starter: {
+            label: 'Starter Demo',
+            description: 'Lightweight mock data with simple modules.',
+            rawData: [
+                { id: 'l1', title: '01. Intro to Framework', duration: '12m', type: 'lesson' },
+                { id: 'l2', title: '02. Dynamic Routing', duration: '25m', type: 'lesson' },
+                { id: 'l3', title: '03. Global State Mgmt', duration: '40m', type: 'lesson' },
+                { id: 'l4', title: '04. Edge Functions', duration: '30m', type: 'lesson' },
+                { id: 'l5', title: '05. Deploy & Monitor', duration: '22m', type: 'lesson' },
+                { id: 'm1', title: 'Module: Architecture', type: 'module', children: ['l1', 'l2'] },
+                { id: 'm2', title: 'Module: Advanced Dev', type: 'module', children: ['l3'] }
+            ],
+            tiers: [
+                { id: 't1', key: 'base', tierLabel: 'Tier 1', description: 'Canonical structure everyone inherits', name: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'm1', position: 0 }] },
+                { id: 't2', key: 'plus', tierLabel: 'Tier 2', description: 'Adds intermediate lessons', name: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'l3', position: 1 }] },
+                { id: 't3', key: 'pro', tierLabel: 'Tier 3', description: 'Complete catalog access', name: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'l4', position: 2 }, { id: 'm2', position: 3 }] },
+                { id: 't4', key: 'enterprise', tierLabel: 'Tier 4', description: 'Enterprise-only extras', name: 'Enterprise', badgeClass: 'text-emerald-600 bg-emerald-50 border-emerald-100', localItems: [{ id: 'l5', position: 5 }] }
+            ]
+        },
+        coursera: {
+            label: 'Sample: Intro to Machine Learning',
+            description: 'Inspired by Coursera’s ML foundations course outline.',
+            rawData: [
+                { id: 'ml_l1', title: 'Welcome & Orientation', duration: '6m', type: 'lesson' },
+                { id: 'ml_l2', title: 'What is Machine Learning?', duration: '15m', type: 'lesson' },
+                { id: 'ml_l3', title: 'Supervised vs Unsupervised', duration: '18m', type: 'lesson' },
+                { id: 'ml_l4', title: 'Linear Regression Intuition', duration: '22m', type: 'lesson' },
+                { id: 'ml_l5', title: 'Gradient Descent Demo', duration: '28m', type: 'lesson' },
+                { id: 'ml_l6', title: 'Logistic Regression Basics', duration: '24m', type: 'lesson' },
+                { id: 'ml_l7', title: 'Regularization Strategies', duration: '26m', type: 'lesson' },
+                { id: 'ml_l8', title: 'Neural Networks Overview', duration: '34m', type: 'lesson' },
+                { id: 'ml_l9', title: 'Case Study: Face Recognition', duration: '20m', type: 'lesson' },
+                { id: 'ml_l10', title: 'Practical Advice & Error Analysis', duration: '30m', type: 'lesson' },
+                { id: 'ml_m1', title: 'Week 1: Foundations', type: 'module', children: ['ml_l1', 'ml_l2', 'ml_l3'] },
+                { id: 'ml_m2', title: 'Week 2: Linear Models', type: 'module', children: ['ml_l4', 'ml_l5'] },
+                { id: 'ml_m3', title: 'Week 3: Classification', type: 'module', children: ['ml_l6', 'ml_l7'] },
+                { id: 'ml_m4', title: 'Week 4: Beyond Basics', type: 'module', children: ['ml_l8', 'ml_l9', 'ml_l10'] }
+            ],
+            tiers: [
+                { id: 'ct1', key: 'base', tierLabel: 'Tier 1', description: 'Auditor access (Week 1 only)', name: 'Auditor', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'ml_m1', position: 0 }] },
+                { id: 'ct2', key: 'plus', tierLabel: 'Tier 2', description: 'Certificate track content', name: 'Certificate', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'ml_m2', position: 2 }] },
+                { id: 'ct3', key: 'pro', tierLabel: 'Tier 3', description: 'Applied labs and projects', name: 'Applied', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'ml_m3', position: 3 }] },
+                { id: 'ct4', key: 'enterprise', tierLabel: 'Tier 4', description: 'Enterprise lab extensions', name: 'Enterprise', badgeClass: 'text-emerald-600 bg-emerald-50 border-emerald-100', localItems: [{ id: 'ml_m4', position: 4 }] }
+            ]
+        }
+    };
 
-    let tiers = [
-        { id: 't1', key: 'base', tierLabel: 'Tier 1', description: 'Auto inherits canonical structure', name: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'm1', position: 0 }] },
-        { id: 't2', key: 'plus', tierLabel: 'Tier 2', description: 'Adds intermediate lessons', name: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'l3', position: 1 }] },
-        { id: 't3', key: 'pro', tierLabel: 'Tier 3', description: 'Complete catalog', name: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'l4', position: 2 }, { id: 'm2', position: 3 }] }
-    ];
-    let tierRenderMeta = {};
-    let tierModuleOverrides = {};
-    let moduleRenderMeta = {};
+let rawData = [];
+let tiers = [];
+let tierRenderMeta = {};
+let tierModuleOverrides = {};
+let moduleRenderMeta = {};
 
-    // --- Core Rendering Engine ---
+function cloneData(data) {
+    return JSON.parse(JSON.stringify(data));
+}
+
+function changeDataset(id) {
+    const template = datasetTemplates[id];
+    if (!template) return;
+    state.currentDataset = id;
+    rawData = cloneData(template.rawData);
+    tiers = cloneData(template.tiers);
+    tierModuleOverrides = {};
+    moduleRenderMeta = {};
+    state.collapsed = {};
+    clearSelection(true);
+    updateBulkBar();
+    setDirty(false);
+    updateDatasetMeta();
+    const picker = document.getElementById('dataset-picker');
+    if (picker) picker.value = id;
+    render();
+}
+
+function updateDatasetMeta() {
+    const template = datasetTemplates[state.currentDataset];
+    const desc = document.getElementById('dataset-description');
+    if (desc) {
+        desc.innerText = template ? template.description : '';
+    }
+}
+
+// --- Core Rendering Engine ---
 
     function render() {
         const dashboard = document.getElementById('dashboard');
@@ -609,7 +684,7 @@
         if (state.isDirty) { e.preventDefault(); e.returnValue = ''; }
     });
 
-    render();
+    changeDataset('starter');
 </script>
 </body>
 </html>
