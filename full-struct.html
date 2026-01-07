@@ -9,7 +9,7 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; overflow: hidden; }
-        
+
         /* Column and Layout */
         .tier-column { min-width: 380px; width: 380px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .scroll-container { display: flex; overflow-x: auto; padding-bottom: 24px; height: calc(100vh - 220px); }
@@ -30,7 +30,7 @@
         /* Animations */
         .dirty-pulse { width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
-        
+
         .bulk-bar { transform: translateY(-100%); transition: transform 0.3s ease; }
         .bulk-bar.active { transform: translateY(0); }
     </style>
@@ -38,15 +38,17 @@
 <body>
 
 <div class="flex h-screen">
-    <aside class="w-64 bg-slate-900 text-slate-400 flex flex-col border-r border-slate-800 shrink-0">
-        <div class="p-6 text-white font-bold text-xl tracking-tight flex items-center gap-3">
-            <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-lg shadow-blue-500/20"><i class="fas fa-layer-group"></i></div>
-            EduCanvas
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800">
+        <div class="p-6 flex items-center gap-3 text-white font-semibold text-xl tracking-tight">
+            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            SK
         </div>
-        <nav class="flex-1 px-4 space-y-2 mt-6">
-            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-slate-800 transition-colors"><i class="fas fa-home w-8 text-sm"></i> Dashboard</a>
-            <a href="#" class="flex items-center p-3 rounded-xl bg-blue-600/10 text-blue-400 font-semibold"><i class="fas fa-book-open w-8 text-sm"></i> Course Builder</a>
-            <a href="#" class="flex items-center p-3 rounded-xl hover:bg-slate-800 transition-colors"><i class="fas fa-users w-8 text-sm"></i> Students</a>
+        <nav class="flex-1 px-4 space-y-2 text-sm">
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-home text-xs w-4"></i> Dashboard</a>
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-800 text-white" href="#"><i class="fas fa-book-open text-xs w-4"></i> Pre-Recorded Admin</a>
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-users text-xs w-4"></i> Students</a>
         </nav>
     </aside>
 
@@ -135,7 +137,7 @@
     function render() {
         const dashboard = document.getElementById('dashboard');
         document.querySelectorAll('.tier-instance').forEach(el => el.remove());
-        
+
         renderLibrary();
 
         let inheritedIds = [];
@@ -155,9 +157,9 @@
                     </div>
                     <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.badge}</span>
                 </div>
-                <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all" 
+                <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all"
                      ondragover="handleTierDragOver(event)" ondrop="handleDrop(event, '${tier.id}')">
-                    
+
                     ${currentInherited.length > 0 ? `
                         <div class="flex items-center gap-2 mb-2"><div class="h-[1px] flex-1 bg-slate-100"></div><span class="text-[9px] font-bold text-slate-300 tracking-widest uppercase">Inherited</span><div class="h-[1px] flex-1 bg-slate-100"></div></div>
                         ${currentInherited.map(id => renderComponent(id, true, tier.id)).join('')}
@@ -165,7 +167,7 @@
 
                 <div class="flex items-center gap-2 mt-4 mb-2"><div class="h-[1px] flex-1 bg-blue-50"></div><span class="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Local</span><div class="h-[1px] flex-1 bg-blue-50 drag-target"></div></div>
                     ${tier.localItems.map((id, idx) => renderComponent(id, false, tier.id, idx)).join('')}
-                    
+
                     ${!state.isLocked && tier.localItems.length === 0 ? `
                         <div class="border-2 border-dashed border-slate-100 rounded-xl py-12 text-center text-[11px] text-slate-400 font-medium">Drop items to add to this tier</div>
                     ` : ''}
@@ -182,11 +184,11 @@
         const isCollapsed = state.collapsed[`${tierId}_${id}`];
 
         return `
-            <div class="mb-2 ${isModule && !isInherited && !state.isLocked ? 'module-dropzone' : ''}" 
+            <div class="mb-2 ${isModule && !isInherited && !state.isLocked ? 'module-dropzone' : ''}"
                  ${isModule && !isInherited ? `ondragover="handleModDragOver(event)" ondragleave="handleModDragLeave(event)" ondrop="handleModDrop(event, '${id}')"` : ''}>
                 <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white shadow-sm transition-all ${isInherited ? 'item-inherited' : 'item-local hover:shadow-md'}"
                      ${!isInherited && !state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${id}')"` : ''}>
-                    
+
                     <div class="flex flex-col gap-1 ${isInherited ? 'hidden' : ''}">
                         <button onclick="moveItem('${tierId}', ${index}, -1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
                         <button onclick="moveItem('${tierId}', ${index}, 1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
@@ -224,7 +226,7 @@
     function renderLibrary() {
         const libList = document.getElementById('library-list');
         const assignedIds = new Set(tiers.flatMap(t => t.localItems));
-        
+
         const filtered = rawData.filter(item => {
             const matchesSearch = item.title.toLowerCase().includes(state.searchTerm.toLowerCase());
             const isAssigned = assignedIds.has(item.id);
@@ -233,7 +235,7 @@
         });
 
         libList.innerHTML = filtered.map(item => `
-            <div class="glass-card p-3 flex items-center gap-3 transition-all hover:border-blue-300 group ${state.selectedIds.has(item.id) ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-400' : ''}" 
+            <div class="glass-card p-3 flex items-center gap-3 transition-all hover:border-blue-300 group ${state.selectedIds.has(item.id) ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-400' : ''}"
                  draggable="${!state.isLocked}" ondragstart="handleDragStart(event, '${item.id}')">
                 <input type="checkbox" ${state.selectedIds.has(item.id) ? 'checked' : ''} onchange="toggleSelection('${item.id}')" class="w-4 h-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500">
                 <div class="flex-1 cursor-grab active:cursor-grabbing">
@@ -273,7 +275,7 @@
         e.preventDefault(); e.stopPropagation();
         handleModDragLeave(e);
         const module = rawData.find(m => m.id === moduleId);
-        
+
         state.selectedIds.forEach(id => {
             // Rule: Relocate means remove from high-level tier and put into module
             tiers.forEach(t => t.localItems = t.localItems.filter(li => li !== id));
