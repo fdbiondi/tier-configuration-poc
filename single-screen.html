@@ -241,12 +241,12 @@ function updateDatasetMeta() {
             if (!state.isLocked) {
                 listContent += renderDropZone(tier.id, combinedItems[0]?.key || '');
             }
-            combinedItems.forEach((entry, idx) => {
-                listContent += renderComponent(entry.id, entry.type === 'inherited', tier.id, idx);
-                if (!state.isLocked) {
-                    listContent += renderDropZone(tier.id, combinedItems[idx + 1]?.key || '');
-                }
-            });
+                    combinedItems.forEach((entry, idx) => {
+                        listContent += renderComponent(entry.id, entry.type === 'inherited', tier.id, idx);
+                        if (!state.isLocked) {
+                            listContent += renderDropZone(tier.id, combinedItems[idx + 1]?.key || '');
+                        }
+                    });
 
             const columnNumber = index + 2;
             tierCol.innerHTML = `
@@ -350,11 +350,16 @@ function updateDatasetMeta() {
         `;
     }
 
-    function renderComponent(id, isInherited, tierId, index) {
+    function renderComponent(id, isInherited, tierId, index = null, ctx = {}) {
         const item = rawData.find(i => i.id === id);
         if (!item) return '';
         const isModule = item.type === 'module';
         const isCollapsed = state.collapsed[`${tierId}_${id}`];
+        const context = ctx || {};
+        const isModuleChild = Boolean(context.moduleId);
+        const moduleIdArg = context.moduleId || '';
+        const childSourceArg = context.childSource || '';
+        const childOwnerArg = context.childOwner || '';
         let moduleChildrenCombined = [];
         if (isModule) {
             moduleChildrenCombined = buildModuleCombinedChildren(item, tierId, isInherited);
@@ -388,7 +393,7 @@ function updateDatasetMeta() {
                     ` : ''}
 
                     ${!isInherited && !state.isLocked ? `
-                        <button onclick="removeItem('${tierId}', '${id}')" class="text-slate-200 hover:text-red-500 p-1"><i class="fas fa-times-circle text-sm"></i></button>
+                        <button onclick="removeItem('${tierId}', '${id}', '${moduleIdArg}', '${childSourceArg}', '${childOwnerArg}')" class="text-slate-200 hover:text-red-500 p-1"><i class="fas fa-times-circle text-sm"></i></button>
                     ` : `<i class="fas fa-lock text-[10px] text-slate-300"></i>`}
                 </div>
                 ${isModule && !isCollapsed ? `
@@ -396,7 +401,7 @@ function updateDatasetMeta() {
                         ${!state.isLocked ? renderModuleChildDropZone(tierId, id, moduleChildrenCombined[0]?.key || '', isInherited) : ''}
                         ${moduleChildrenCombined.length === 0 ? `<div class="p-3 border border-dashed border-slate-100 rounded-lg text-center text-[10px] text-slate-300">Empty Module</div>` : ''}
                         ${moduleChildrenCombined.map((childEntry, idx) => `
-                            ${renderComponent(childEntry.id, childEntry.type === 'inherited', tierId)}
+                            ${renderComponent(childEntry.id, childEntry.type === 'inherited', tierId, null, { moduleId: id, moduleInherited: isInherited, childSource: childEntry.source, childOwner: childEntry.owner })}
                             ${!state.isLocked ? renderModuleChildDropZone(tierId, id, moduleChildrenCombined[idx + 1]?.key || '', isInherited) : ''}
                         `).join('')}
                     </div>
@@ -641,9 +646,23 @@ function updateDatasetMeta() {
     function handleSearch(v) { state.searchTerm = v; renderLibrary(); }
     function toggleFilter(k, v) { state.filters[k] = v; renderLibrary(); }
     function clearSelection(skipRender = false) { state.selectedIds.clear(); updateBulkBar(); if (!skipRender) renderLibrary(); }
-    function removeItem(tId, lId) {
+    function removeItem(tId, lId, moduleId = '', childSource = '', childOwner = '') {
+        if (moduleId) {
+            removeModuleChild(tId, moduleId, lId, childSource, childOwner);
+            return;
+        }
         const tier = tiers.find(t => t.id === tId);
-        tier.localItems = tier.localItems.filter(i => i.id !== lId);
+        if (tier) {
+            tier.localItems = tier.localItems.filter(i => i.id !== lId);
+        }
+        removeFromAllModules(lId);
+        Object.keys(tierModuleOverrides).forEach(key => {
+            const [ownerTier] = key.split('_');
+            if (ownerTier === tId) {
+                tierModuleOverrides[key] = tierModuleOverrides[key].filter(entry => entry.id !== lId);
+                if (tierModuleOverrides[key].length === 0) delete tierModuleOverrides[key];
+            }
+        });
         setDirty(true);
         render();
     }
@@ -657,6 +676,21 @@ function updateDatasetMeta() {
             tierModuleOverrides[key] = tierModuleOverrides[key].filter(entry => entry.id !== id);
             if (tierModuleOverrides[key].length === 0) delete tierModuleOverrides[key];
         });
+    }
+    function removeModuleChild(tierId, moduleId, lessonId, childSource = '', childOwner = '') {
+        const module = rawData.find(m => m.id === moduleId);
+        if (!module) return;
+        if (childSource === 'override') {
+            const ownerTier = childOwner || tierId;
+            const overrideKey = getModuleOverrideKey(ownerTier, moduleId);
+            const overrides = tierModuleOverrides[overrideKey] || [];
+            tierModuleOverrides[overrideKey] = overrides.filter(entry => entry.id !== lessonId);
+            if (tierModuleOverrides[overrideKey].length === 0) delete tierModuleOverrides[overrideKey];
+        } else {
+            module.children = module.children.filter(child => child !== lessonId);
+        }
+        setDirty(true);
+        render();
     }
     function handleModDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
     function handleModDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
