@@ -102,7 +102,6 @@
             <div class="scroll-container gap-6 items-start" id="dashboard">
                 <div class="tier-column flex flex-col h-full shrink-0">
                     <div class="mb-4">
-                        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Column 1</p>
                         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">Lesson Library <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded-full font-black tracking-widest" id="lib-count">0</span></h3>
                         <p class="text-[12px] text-slate-500 mt-1">Drag modules or lessons from here into the tier columns.</p>
                     </div>
@@ -135,9 +134,9 @@
     ];
 
     let tiers = [
-        { id: 't1', key: 'base', tierLabel: 'Tier 1 (Base)', badge: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'm1', position: 0 }] },
-        { id: 't2', key: 'plus', tierLabel: 'Tier 2 (Plus)', badge: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'l3', position: 1 }] },
-        { id: 't3', key: 'pro', tierLabel: 'Tier 3 (Pro)', badge: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'l4', position: 2 }, { id: 'm2', position: 3 }] }
+        { id: 't1', key: 'base', tierLabel: 'Tier 1', description: 'Auto inherits canonical structure', name: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'm1', position: 0 }] },
+        { id: 't2', key: 'plus', tierLabel: 'Tier 2', description: 'Adds intermediate lessons', name: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'l3', position: 1 }] },
+        { id: 't3', key: 'pro', tierLabel: 'Tier 3', description: 'Complete catalog', name: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'l4', position: 2 }, { id: 'm2', position: 3 }] }
     ];
     let tierRenderMeta = {};
     let tierModuleOverrides = {};
@@ -178,11 +177,10 @@
             tierCol.innerHTML = `
                 <div class="mb-4 flex items-center justify-between">
                     <div>
-                        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Column ${columnNumber}</p>
                         <h3 class="font-bold text-slate-800 text-base">${tier.tierLabel}</h3>
-                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">Additive inheritance</p>
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">${tier.description}</p>
                     </div>
-                    <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.badge}</span>
+                  <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.name}</span>
                 </div>
                 <div class="glass-card flex-1 overflow-y-auto p-4 bg-white relative transition-all space-y-1"
                      ondragover="handleTierDragOver(event)" ondrop="handleDropAtPosition(event, '${tier.id}', '')">
