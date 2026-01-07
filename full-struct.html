@@ -189,11 +189,11 @@
 
         return `
             <div class="mb-2 ${isModule && !isInherited && !state.isLocked ? 'module-dropzone' : ''}"
-                 ${isModule && !isInherited ? `ondragover="handleModDragOver(event)" ondragleave="handleModDragLeave(event)" ondrop="handleModDrop(event, '${id}')"` : ''}>
+                 ${isModule && !isInherited && !state.isLocked ? `ondragover="handleModDragOver(event)" ondragleave="handleModDragLeave(event)" ondrop="handleModDrop(event, '${id}')"` : ''}>
                 <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white shadow-sm transition-all ${isInherited ? 'item-inherited' : 'item-local hover:shadow-md'}"
                      ${!isInherited && !state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${id}')"` : ''}>
 
-                    <div class="flex flex-col gap-1 ${isInherited ? 'hidden' : ''}">
+                    <div class="flex flex-col gap-1 ${isInherited || state.isLocked ? 'hidden' : ''}">
                         <button onclick="moveItem('${tierId}', ${index}, -1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
                         <button onclick="moveItem('${tierId}', ${index}, 1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
                     </div>
@@ -240,7 +240,7 @@
 
         libList.innerHTML = filtered.map(item => `
             <div class="glass-card p-3 flex items-center gap-3 transition-all hover:border-blue-300 group ${state.selectedIds.has(item.id) ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-400' : ''}"
-                 draggable="${!state.isLocked}" ondragstart="handleDragStart(event, '${item.id}')">
+                 ${!state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${item.id}')"` : ''}>
                 <input type="checkbox" ${state.selectedIds.has(item.id) ? 'checked' : ''} onchange="toggleSelection('${item.id}')" class="w-4 h-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500">
                 <div class="flex-1 cursor-grab active:cursor-grabbing">
                     <div class="text-xs font-bold text-slate-700">${item.title}</div>
@@ -255,6 +255,7 @@
     // --- Interaction Logic ---
 
     function handleDragStart(e, id) {
+        if (state.isLocked) { e.preventDefault(); return; }
         if (!state.selectedIds.has(id)) { clearSelection(true); state.selectedIds.add(id); }
         e.dataTransfer.setData('text/plain', 'bulk_transfer');
         updateBulkBar();
@@ -329,7 +330,11 @@
     }
 
     // Standard Utility Handlers
-    function toggleCollapse(t, m) { state.collapsed[`${t}_${m}`] = !state.collapsed[`${t}_${m}`]; render(); }
+    function toggleCollapse(t, m) {
+        if (state.isLocked) return;
+        state.collapsed[`${t}_${m}`] = !state.collapsed[`${t}_${m}`];
+        render();
+    }
     function handleSearch(v) { state.searchTerm = v; renderLibrary(); }
     function toggleFilter(k, v) { state.filters[k] = v; renderLibrary(); }
     function clearSelection(skipRender = false) { state.selectedIds.clear(); updateBulkBar(); if (!skipRender) renderLibrary(); }
