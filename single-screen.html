@@ -421,9 +421,13 @@ function updateDatasetMeta() {
     function renderLibrary() {
         const libList = document.getElementById('library-list');
         const overrideAssigned = Object.values(tierModuleOverrides).flatMap(entries => entries.map(e => e.id));
+        const moduleAssigned = rawData
+            .filter(item => item.type === 'module')
+            .flatMap(module => module.children);
         const assignedIds = new Set([
             ...tiers.flatMap(t => t.localItems.map(li => li.id)),
-            ...overrideAssigned
+            ...overrideAssigned,
+            ...moduleAssigned
         ]);
 
         const filtered = rawData.filter(item => {
