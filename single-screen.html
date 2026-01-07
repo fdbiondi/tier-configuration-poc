@@ -556,7 +556,6 @@
 
     // Standard Utility Handlers
     function toggleCollapse(t, m) {
-        if (state.isLocked) return;
         state.collapsed[`${t}_${m}`] = !state.collapsed[`${t}_${m}`];
         render();
     }
