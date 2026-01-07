@@ -89,14 +89,15 @@
             </div>
         </div>
 
-        <div class="p-8 flex-1 overflow-hidden">
-            <div class="scroll-container gap-6" id="dashboard">
-                <div class="tier-column flex flex-col h-full">
-                    <div class="mb-4 flex items-center justify-between">
-                        <h3 class="font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">Master Library</h3>
-                        <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded-full font-bold" id="lib-count">0</span>
+        <div class="p-8 flex-1 overflow-hidden bg-slate-50">
+            <div class="scroll-container gap-6 items-start" id="dashboard">
+                <div class="tier-column flex flex-col h-full shrink-0">
+                    <div class="mb-4">
+                        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Column 1</p>
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">Lesson Library <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded-full font-black tracking-widest" id="lib-count">0</span></h3>
+                        <p class="text-[12px] text-slate-500 mt-1">Drag modules or lessons from here into the tier columns.</p>
                     </div>
-                    <div id="library-list" class="glass-card p-3 space-y-2 flex-1 overflow-y-auto bg-slate-50/50"></div>
+                    <div id="library-list" class="glass-card p-3 space-y-2 flex-1 overflow-y-auto bg-white shadow-sm"></div>
                 </div>
                 </div>
         </div>
@@ -124,9 +125,9 @@
     ];
 
     let tiers = [
-        { id: 't1', name: 'Standard Edition', localItems: ['m1'] },
-        { id: 't2', name: 'Professional Tier', localItems: ['l3'] },
-        { id: 't3', name: 'Enterprise Bundle', localItems: ['l4', 'm2'] }
+        { id: 't1', key: 'base', tierLabel: 'Tier 1 (Base)', badge: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: ['m1'] },
+        { id: 't2', key: 'plus', tierLabel: 'Tier 2 (Plus)', badge: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: ['l3'] },
+        { id: 't3', key: 'pro', tierLabel: 'Tier 3 (Pro)', badge: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: ['l4', 'm2'] }
     ];
 
     // --- Core Rendering Engine ---
@@ -144,15 +145,15 @@
             const currentInherited = [...inheritedIds];
             inheritedIds = [...inheritedIds, ...tier.localItems];
 
+            const columnNumber = index + 2;
             tierCol.innerHTML = `
                 <div class="mb-4 flex items-center justify-between">
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm">${tier.name}</h3>
-                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Level ${index + 1} • Additive</p>
+                        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Column ${columnNumber}</p>
+                        <h3 class="font-bold text-slate-800 text-base">${tier.tierLabel}</h3>
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em]">Additive inheritance</p>
                     </div>
-                    <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button class="p-1 text-slate-400 hover:text-slate-600"><i class="fas fa-cog text-xs"></i></button>
-                    </div>
+                    <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.badge}</span>
                 </div>
                 <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all" 
                      ondragover="e => e.preventDefault()" ondrop="handleDrop(event, '${tier.id}')">
