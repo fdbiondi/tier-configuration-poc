@@ -26,6 +26,8 @@
         .nested-content { margin-left: 1.5rem; border-left: 2px solid #e2e8f0; padding-left: 0.75rem; }
         .module-dropzone { border: 2px dashed transparent; border-radius: 8px; transition: 0.2s; }
         .module-dropzone.drag-over { border-color: #3b82f6; background-color: #eff6ff; }
+        .tier-dropzone { height: 16px; border: 2px dashed transparent; border-radius: 999px; margin: 6px 0; transition: 0.2s; }
+        .tier-dropzone.active { border-color: #3b82f6; background-color: #eff6ff; }
 
         /* Animations */
         .dirty-pulse { width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
@@ -131,16 +133,21 @@
     ];
 
     let tiers = [
-        { id: 't1', key: 'base', tierLabel: 'Tier 1 (Base)', badge: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: ['m1'] },
-        { id: 't2', key: 'plus', tierLabel: 'Tier 2 (Plus)', badge: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: ['l3'] },
-        { id: 't3', key: 'pro', tierLabel: 'Tier 3 (Pro)', badge: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: ['l4', 'm2'] }
+        { id: 't1', key: 'base', tierLabel: 'Tier 1 (Base)', badge: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'm1', position: 0 }] },
+        { id: 't2', key: 'plus', tierLabel: 'Tier 2 (Plus)', badge: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'l3', position: 1 }] },
+        { id: 't3', key: 'pro', tierLabel: 'Tier 3 (Pro)', badge: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'l4', position: 2 }, { id: 'm2', position: 3 }] }
     ];
+    let tierRenderMeta = {};
+    let tierModuleOverrides = {};
+    let moduleRenderMeta = {};
 
     // --- Core Rendering Engine ---
 
     function render() {
         const dashboard = document.getElementById('dashboard');
         document.querySelectorAll('.tier-instance').forEach(el => el.remove());
+        tierRenderMeta = {};
+        moduleRenderMeta = {};
 
         renderLibrary();
 
@@ -149,7 +156,21 @@
             const tierCol = document.createElement('div');
             tierCol.className = 'tier-column tier-instance flex flex-col h-full group';
             const currentInherited = [...inheritedIds];
-            inheritedIds = [...inheritedIds, ...tier.localItems];
+            const sortedLocalItems = [...tier.localItems].sort((a, b) => (a.position || 0) - (b.position || 0));
+            inheritedIds = [...inheritedIds, ...sortedLocalItems.map(li => li.id)];
+            const combinedItems = buildCombinedItems(currentInherited, sortedLocalItems);
+            tierRenderMeta[tier.id] = { combinedItems };
+
+            let listContent = '';
+            if (!state.isLocked) {
+                listContent += renderDropZone(tier.id, combinedItems[0]?.key || '');
+            }
+            combinedItems.forEach((entry, idx) => {
+                listContent += renderComponent(entry.id, entry.type === 'inherited', tier.id, idx);
+                if (!state.isLocked) {
+                    listContent += renderDropZone(tier.id, combinedItems[idx + 1]?.key || '');
+                }
+            });
 
             const columnNumber = index + 2;
             tierCol.innerHTML = `
@@ -161,13 +182,12 @@
                     </div>
                     <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.badge}</span>
                 </div>
-                <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all"
-                     ondragover="handleTierDragOver(event)" ondrop="handleDrop(event, '${tier.id}')">
+                <div class="glass-card flex-1 overflow-y-auto p-4 bg-white relative transition-all"
+                     ondragover="handleTierDragOver(event)" ondrop="handleDropAtPosition(event, '${tier.id}', '')">
 
-                    ${currentInherited.map(id => renderComponent(id, true, tier.id)).join('')}
-                    ${tier.localItems.map((id, idx) => renderComponent(id, false, tier.id, idx)).join('')}
+                    ${listContent}
 
-                    ${!state.isLocked && tier.localItems.length === 0 ? `
+                    ${!state.isLocked && combinedItems.length === 0 ? `
                         <div class="border-2 border-dashed border-slate-100 rounded-xl py-12 text-center text-[11px] text-slate-400 font-medium">Drop items to add to this tier</div>
                     ` : ''}
                 </div>
@@ -176,11 +196,95 @@
         });
     }
 
+    function buildCombinedItems(inheritedIds, localItems) {
+        const combined = [];
+        inheritedIds.forEach((id, idx) => combined.push({ id, type: 'inherited', position: idx, key: `inherited|${id}` }));
+        localItems.forEach((item, idx) => {
+            const pos = typeof item.position === 'number' ? item.position : inheritedIds.length + idx + 1;
+            combined.push({ id: item.id, type: 'local', position: pos, key: `local|${item.id}` });
+        });
+        combined.sort((a, b) => a.position - b.position);
+        return combined;
+    }
+
+    function getModuleOverrideKey(tierId, moduleId) {
+        return `${tierId}_${moduleId}`;
+    }
+
+    function getTierIndex(tierId) {
+        return tiers.findIndex(t => t.id === tierId);
+    }
+
+    function buildModuleCombinedChildren(module, tierId, isModuleInherited) {
+        const baseChildren = module.children || [];
+        const combined = [];
+        const tierIndex = getTierIndex(tierId);
+
+        baseChildren.forEach((childId, idx) => {
+            combined.push({
+                id: childId,
+                type: isModuleInherited ? 'inherited' : 'local',
+                position: idx,
+                key: `base|${module.id}|${idx}|${childId}`,
+                source: 'base',
+                owner: null
+            });
+        });
+
+        if (tierIndex > 0) {
+            for (let i = 0; i < tierIndex; i++) {
+                const upstreamTier = tiers[i];
+                const upstreamKey = getModuleOverrideKey(upstreamTier.id, module.id);
+                const upstreamOverrides = tierModuleOverrides[upstreamKey] || [];
+                upstreamOverrides.forEach((entry, idx) => {
+                    combined.push({
+                        id: entry.id,
+                        type: 'inherited',
+                        position: typeof entry.position === 'number' ? entry.position : baseChildren.length + idx + 1,
+                        key: `override|${module.id}|${upstreamTier.id}|${entry.id}`,
+                        source: 'override',
+                        owner: upstreamTier.id
+                    });
+                });
+            }
+        }
+
+        const currentKey = getModuleOverrideKey(tierId, module.id);
+        const currentOverrides = tierModuleOverrides[currentKey] || [];
+        currentOverrides.forEach((entry, idx) => {
+            combined.push({
+                id: entry.id,
+                type: 'local',
+                position: typeof entry.position === 'number' ? entry.position : baseChildren.length + idx + 1,
+                key: `override|${module.id}|${tierId}|${entry.id}`,
+                source: 'override',
+                owner: tierId
+            });
+        });
+
+        combined.sort((a, b) => (a.position || 0) - (b.position || 0));
+        return combined;
+    }
+
+    function renderDropZone(tierId, beforeKey) {
+        if (state.isLocked) return '';
+        const key = beforeKey || '';
+        return `
+            <div class="tier-dropzone" ondragover="handleTierDragOver(event)" ondragenter="handleDropzoneEnter(event)"
+                 ondragleave="handleDropzoneLeave(event)" ondrop="handleDropAtPosition(event, '${tierId}', '${key}')"></div>
+        `;
+    }
+
     function renderComponent(id, isInherited, tierId, index) {
         const item = rawData.find(i => i.id === id);
         if (!item) return '';
         const isModule = item.type === 'module';
         const isCollapsed = state.collapsed[`${tierId}_${id}`];
+        let moduleChildrenCombined = [];
+        if (isModule) {
+            moduleChildrenCombined = buildModuleCombinedChildren(item, tierId, isInherited);
+            moduleRenderMeta[getModuleOverrideKey(tierId, id)] = moduleChildrenCombined;
+        }
 
         return `
             <div class="mb-2 ${isModule && !isInherited && !state.isLocked ? 'module-dropzone' : ''}"
@@ -189,8 +293,8 @@
                      ${!isInherited && !state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${id}')"` : ''}>
 
                     <div class="flex flex-col gap-1 ${isInherited || state.isLocked ? 'hidden' : ''}">
-                        <button onclick="moveItem('${tierId}', ${index}, -1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
-                        <button onclick="moveItem('${tierId}', ${index}, 1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
+                        <button onclick="moveItem('${tierId}', '${id}', -1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
+                        <button onclick="moveItem('${tierId}', '${id}', 1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
                     </div>
 
                     <div class="w-8 h-8 rounded-lg flex items-center justify-center ${isModule ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-400'}">
@@ -214,17 +318,33 @@
                 </div>
                 ${isModule && !isCollapsed ? `
                     <div class="nested-content mt-2 space-y-2">
-                        ${item.children.length === 0 ? `<div class="p-3 border border-dashed border-slate-100 rounded-lg text-center text-[10px] text-slate-300">Empty Module</div>` : ''}
-                        ${item.children.map(childId => renderComponent(childId, isInherited, tierId)).join('')}
+                        ${!state.isLocked ? renderModuleChildDropZone(tierId, id, moduleChildrenCombined[0]?.key || '', isInherited) : ''}
+                        ${moduleChildrenCombined.length === 0 ? `<div class="p-3 border border-dashed border-slate-100 rounded-lg text-center text-[10px] text-slate-300">Empty Module</div>` : ''}
+                        ${moduleChildrenCombined.map((childEntry, idx) => `
+                            ${renderComponent(childEntry.id, childEntry.type === 'inherited', tierId)}
+                            ${!state.isLocked ? renderModuleChildDropZone(tierId, id, moduleChildrenCombined[idx + 1]?.key || '', isInherited) : ''}
+                        `).join('')}
                     </div>
                 ` : ''}
             </div>
         `;
     }
 
+    function renderModuleChildDropZone(tierId, moduleId, beforeKey, isModuleInherited) {
+        const key = beforeKey || '';
+        return `
+            <div class="tier-dropzone" ondragover="handleTierDragOver(event)" ondragenter="handleDropzoneEnter(event)"
+                 ondragleave="handleDropzoneLeave(event)" ondrop="handleModuleChildDrop(event, '${tierId}', '${moduleId}', '${key}', ${isModuleInherited ? 'true' : 'false'})"></div>
+        `;
+    }
+
     function renderLibrary() {
         const libList = document.getElementById('library-list');
-        const assignedIds = new Set(tiers.flatMap(t => t.localItems));
+        const overrideAssigned = Object.values(tierModuleOverrides).flatMap(entries => entries.map(e => e.id));
+        const assignedIds = new Set([
+            ...tiers.flatMap(t => t.localItems.map(li => li.id)),
+            ...overrideAssigned
+        ]);
 
         const filtered = rawData.filter(item => {
             const matchesSearch = item.title.toLowerCase().includes(state.searchTerm.toLowerCase());
@@ -257,18 +377,49 @@
         setTimeout(renderLibrary, 0);
     }
 
-    function handleDrop(e, targetTierId) {
+    function handleDropAtPosition(e, targetTierId, beforeKey) {
         e.preventDefault();
+        e.stopPropagation();
         if (state.isLocked) return;
+        if (e.currentTarget?.classList) e.currentTarget.classList.remove('active');
         const tier = tiers.find(t => t.id === targetTierId);
-        state.selectedIds.forEach(id => {
-            if (!tier.localItems.includes(id)) {
-                tier.localItems.push(id);
-                setDirty(true);
+        if (!tier) return;
+        const ids = Array.from(state.selectedIds);
+        if (ids.length === 0) return;
+        const combined = (tierRenderMeta[targetTierId]?.combinedItems) || [];
+        const insertionPositions = calculateInsertionPositions(combined, beforeKey, ids.length);
+
+        ids.forEach((id, idx) => {
+            const existing = tier.localItems.find(li => li.id === id);
+            const position = insertionPositions[idx];
+            if (existing) {
+                existing.position = position;
+            } else {
+                tier.localItems.push({ id, position });
             }
+            setDirty(true);
         });
+
         clearSelection();
         render();
+    }
+
+    function calculateInsertionPositions(combined, beforeKey, count) {
+        if (combined.length === 0) {
+            return Array.from({ length: count }, (_, idx) => idx);
+        }
+        const nextIdx = beforeKey ? combined.findIndex(item => item.key === beforeKey) : -1;
+        let prevPos;
+        let nextPos;
+        if (nextIdx === -1) {
+            prevPos = combined[combined.length - 1].position;
+            nextPos = prevPos + (count + 1);
+        } else {
+            nextPos = combined[nextIdx].position;
+            prevPos = nextIdx > 0 ? combined[nextIdx - 1].position : nextPos - (count + 1);
+        }
+        const interval = (nextPos - prevPos) / (count + 1);
+        return Array.from({ length: count }, (_, idx) => prevPos + interval * (idx + 1));
     }
 
     function handleModDrop(e, moduleId) {
@@ -278,9 +429,57 @@
 
         state.selectedIds.forEach(id => {
             // Rule: Relocate means remove from high-level tier and put into module
-            tiers.forEach(t => t.localItems = t.localItems.filter(li => li !== id));
-            if (!module.children.includes(id)) module.children.push(id);
+            tiers.forEach(t => t.localItems = t.localItems.filter(li => li.id !== id));
+            removeFromAllModules(id);
+            module.children.push(id);
         });
+        clearSelection();
+        setDirty(true);
+        render();
+    }
+
+    function handleModuleChildDrop(e, tierId, moduleId, beforeKey, moduleInherited) {
+        e.preventDefault(); e.stopPropagation();
+        handleDropzoneLeave(e);
+        if (state.isLocked) return;
+        const module = rawData.find(m => m.id === moduleId);
+        if (!module) return;
+        const ids = Array.from(state.selectedIds);
+        if (ids.length === 0) return;
+
+        ids.forEach(id => {
+            tiers.forEach(t => t.localItems = t.localItems.filter(li => li.id !== id));
+            removeFromAllModules(id);
+        });
+
+        const moduleKey = getModuleOverrideKey(tierId, moduleId);
+        const combined = moduleRenderMeta[moduleKey] || [];
+
+        if (moduleInherited) {
+            const overrides = tierModuleOverrides[moduleKey] || [];
+            const insertionPositions = calculateInsertionPositions(combined, beforeKey, ids.length);
+            ids.forEach((id, idx) => {
+                const position = insertionPositions[idx];
+                const existing = overrides.find(o => o.id === id);
+                if (existing) {
+                    existing.position = position;
+                } else {
+                    overrides.push({ id, position });
+                }
+            });
+            tierModuleOverrides[moduleKey] = overrides;
+        } else {
+            let insertIndex = module.children.length;
+            if (beforeKey) {
+                const nextEntry = combined.find(entry => entry.key === beforeKey);
+                if (nextEntry && nextEntry.source === 'base') {
+                    const baseIndex = module.children.indexOf(nextEntry.id);
+                    if (baseIndex >= 0) insertIndex = baseIndex;
+                }
+            }
+            module.children.splice(insertIndex, 0, ...ids);
+        }
+
         clearSelection();
         setDirty(true);
         render();
@@ -302,6 +501,16 @@
         e.preventDefault();
     }
 
+    function handleDropzoneEnter(e) {
+        if (state.isLocked) return;
+        e.preventDefault();
+        e.currentTarget.classList.add('active');
+    }
+
+    function handleDropzoneLeave(e) {
+        e.currentTarget.classList.remove('active');
+    }
+
     function saveChanges() {
         setDirty(false);
         alert("Curriculum persisted to database successfully.");
@@ -314,14 +523,31 @@
         render();
     }
 
-    function moveItem(tierId, index, dir) {
+    function moveItem(tierId, itemId, dir) {
         const tier = tiers.find(t => t.id === tierId);
-        const target = index + dir;
-        if (target >= 0 && target < tier.localItems.length) {
-            [tier.localItems[index], tier.localItems[target]] = [tier.localItems[target], tier.localItems[index]];
-            setDirty(true);
-            render();
+        if (!tier) return;
+        const meta = tierRenderMeta[tierId];
+        if (!meta) return;
+        const combined = meta.combinedItems;
+        const currentIndex = combined.findIndex(entry => entry.type === 'local' && entry.id === itemId);
+        if (currentIndex === -1) return;
+        const targetIndex = currentIndex + dir;
+        if (targetIndex < 0 || targetIndex >= combined.length) return;
+        const localItem = tier.localItems.find(li => li.id === itemId);
+        if (!localItem) return;
+
+        let prevPos;
+        let nextPos;
+        if (dir < 0) {
+            nextPos = combined[targetIndex].position;
+            prevPos = targetIndex > 0 ? combined[targetIndex - 1].position : nextPos - 1;
+        } else {
+            prevPos = combined[targetIndex].position;
+            nextPos = targetIndex + 1 < combined.length ? combined[targetIndex + 1].position : prevPos + 1;
         }
+        localItem.position = (prevPos + nextPos) / 2;
+        setDirty(true);
+        render();
     }
 
     // Standard Utility Handlers
@@ -335,9 +561,20 @@
     function clearSelection(skipRender = false) { state.selectedIds.clear(); updateBulkBar(); if (!skipRender) renderLibrary(); }
     function removeItem(tId, lId) {
         const tier = tiers.find(t => t.id === tId);
-        tier.localItems = tier.localItems.filter(i => i !== lId);
+        tier.localItems = tier.localItems.filter(i => i.id !== lId);
         setDirty(true);
         render();
+    }
+    function removeFromAllModules(id) {
+        rawData.forEach(item => {
+            if (item.type === 'module') {
+                item.children = item.children.filter(child => child !== id);
+            }
+        });
+        Object.keys(tierModuleOverrides).forEach(key => {
+            tierModuleOverrides[key] = tierModuleOverrides[key].filter(entry => entry.id !== id);
+            if (tierModuleOverrides[key].length === 0) delete tierModuleOverrides[key];
+        });
     }
     function handleModDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
     function handleModDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
