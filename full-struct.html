@@ -156,14 +156,14 @@
                     <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.badge}</span>
                 </div>
                 <div class="glass-card flex-1 overflow-y-auto p-4 space-y-3 bg-white relative transition-all" 
-                     ondragover="e => e.preventDefault()" ondrop="handleDrop(event, '${tier.id}')">
+                     ondragover="handleTierDragOver(event)" ondrop="handleDrop(event, '${tier.id}')">
                     
                     ${currentInherited.length > 0 ? `
                         <div class="flex items-center gap-2 mb-2"><div class="h-[1px] flex-1 bg-slate-100"></div><span class="text-[9px] font-bold text-slate-300 tracking-widest uppercase">Inherited</span><div class="h-[1px] flex-1 bg-slate-100"></div></div>
                         ${currentInherited.map(id => renderComponent(id, true, tier.id)).join('')}
                     ` : ''}
 
-                    <div class="flex items-center gap-2 mt-4 mb-2"><div class="h-[1px] flex-1 bg-blue-50"></div><span class="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Local</span><div class="h-[1px] flex-1 bg-blue-50"></div></div>
+                <div class="flex items-center gap-2 mt-4 mb-2"><div class="h-[1px] flex-1 bg-blue-50"></div><span class="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Local</span><div class="h-[1px] flex-1 bg-blue-50 drag-target"></div></div>
                     ${tier.localItems.map((id, idx) => renderComponent(id, false, tier.id, idx)).join('')}
                     
                     ${!state.isLocked && tier.localItems.length === 0 ? `
@@ -249,9 +249,10 @@
     // --- Interaction Logic ---
 
     function handleDragStart(e, id) {
-        if (!state.selectedIds.has(id)) { clearSelection(); state.selectedIds.add(id); }
+        if (!state.selectedIds.has(id)) { clearSelection(true); state.selectedIds.add(id); }
         e.dataTransfer.setData('text/plain', 'bulk_transfer');
-        renderLibrary();
+        updateBulkBar();
+        setTimeout(renderLibrary, 0);
     }
 
     function handleDrop(e, targetTierId) {
@@ -285,16 +286,18 @@
 
     function toggleSelection(id) {
         state.selectedIds.has(id) ? state.selectedIds.delete(id) : state.selectedIds.add(id);
-        const bar = document.getElementById('bulk-bar');
-        bar.classList.toggle('hidden', state.selectedIds.size === 0);
-        bar.classList.toggle('active', state.selectedIds.size > 0);
-        document.getElementById('bulk-text').innerText = `${state.selectedIds.size} Items Selected`;
+        updateBulkBar();
         renderLibrary();
     }
 
     function setDirty(val) {
         state.isDirty = val;
         document.getElementById('dirty-indicator').classList.toggle('hidden', !val);
+    }
+
+    function handleTierDragOver(e) {
+        if (state.isLocked) return;
+        e.preventDefault();
     }
 
     function saveChanges() {
@@ -323,7 +326,7 @@
     function toggleCollapse(t, m) { state.collapsed[`${t}_${m}`] = !state.collapsed[`${t}_${m}`]; render(); }
     function handleSearch(v) { state.searchTerm = v; renderLibrary(); }
     function toggleFilter(k, v) { state.filters[k] = v; renderLibrary(); }
-    function clearSelection() { state.selectedIds.clear(); document.getElementById('bulk-bar').classList.add('hidden'); renderLibrary(); }
+    function clearSelection(skipRender = false) { state.selectedIds.clear(); updateBulkBar(); if (!skipRender) renderLibrary(); }
     function removeItem(tId, lId) {
         const tier = tiers.find(t => t.id === tId);
         tier.localItems = tier.localItems.filter(i => i !== lId);
@@ -339,6 +342,14 @@
             setDirty(true);
             render();
         }
+    }
+
+    function updateBulkBar() {
+        const bar = document.getElementById('bulk-bar');
+        const hasSelection = state.selectedIds.size > 0;
+        bar.classList.toggle('hidden', !hasSelection);
+        bar.classList.toggle('active', hasSelection);
+        document.getElementById('bulk-text').innerText = `${state.selectedIds.size} Items Selected`;
     }
 
     // Safety: Confirm Leave
