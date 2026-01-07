@@ -32,13 +32,20 @@
     </aside>
 
     <main class="flex-1 flex flex-col min-w-0">
-        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
-            <div>
-                <p class="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Pre-Recorded Course</p>
-                <h1 class="text-lg font-bold text-slate-800 flex items-center gap-3">
-                    Structure Screen
-                    <span id="dirty-indicator" class="hidden text-[11px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">Unsaved changes</span>
-                </h1>
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 z-20 shrink-0">
+            <div class="flex items-center gap-6">
+                <div>
+                    <p class="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Pre-Recorded Course</p>
+                    <h1 class="text-lg font-bold text-slate-800 flex items-center gap-3">
+                        Structure Screen
+                        <span id="dirty-indicator" class="hidden text-[11px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">Unsaved changes</span>
+                    </h1>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
+                    <button onclick="toggleEditingMode()" id="lock-btn" class="px-3 py-1 text-xs font-bold uppercase flex items-center gap-2 text-slate-600 transition-all hover:text-blue-600">
+                        <i class="fas fa-unlock" id="lock-icon"></i> <span id="lock-text">Editing Mode</span>
+                    </button>
+                </div>
             </div>
             <div class="flex items-center gap-3">
                 <button onclick="openTierModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 flex items-center gap-2">
@@ -89,11 +96,11 @@
                             <p class="text-[10px] font-black uppercase tracking-[0.35em] text-slate-400">Course Structure</p>
                             <p class="text-sm text-slate-500">Drag lessons into modules or keep them standalone. Changes here define the canonical course.</p>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="addModule()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">New Module</button>
-                            <button onclick="addStandaloneLesson()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">New Lesson</button>
-                        </div>
-                    </div>
+                <div class="flex gap-2">
+                    <button onclick="addModule()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed" id="new-module-btn">New Module</button>
+                    <button onclick="addStandaloneLesson()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed" id="new-lesson-btn">New Lesson</button>
+                </div>
+            </div>
                     <div id="structure-board" class="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/60"></div>
                 </div>
             </div>
@@ -193,7 +200,8 @@
         tierModalOpen: false,
         tierViewMode: { base: 'tier', plus: 'tier', pro: 'tier' },
         tierEditingEnabled: true,
-        tierDirty: false
+        tierDirty: false,
+        editingEnabled: true
     };
 
     function cloneModule(templateId) {
@@ -225,6 +233,13 @@
 
     function renderModule(module, index) {
         const lessons = module.lessonIds.map((lessonId, idx) => renderLessonRow(lessonId, module.id, idx)).join('');
+        const controls = state.editingEnabled ? `
+            <div class="flex gap-2">
+                <button onclick="moveStructureItem(${index}, -1)" class="text-slate-300 hover:text-blue-500 text-xs"><i class="fas fa-chevron-up"></i></button>
+                <button onclick="moveStructureItem(${index}, 1)" class="text-slate-300 hover:text-blue-500 text-xs"><i class="fas fa-chevron-down"></i></button>
+                <button onclick="removeModule(${index})" class="text-slate-300 hover:text-red-500 text-xs"><i class="fas fa-trash-alt"></i></button>
+            </div>` : '';
+        const moduleDropAttrs = state.editingEnabled ? 'ondragover="allowDrop(event)" ondragleave="handleDragLeave(event)" ondrop="handleModuleDrop(event, \'' + module.id + '\')"' : '';
         return `
             <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
                 <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-100">
@@ -235,13 +250,9 @@
                         <p class="text-sm font-semibold text-slate-800">${module.title}</p>
                         <p class="text-[11px] text-slate-400 uppercase tracking-widest">Module Container</p>
                     </div>
-                    <div class="flex gap-2">
-                        <button onclick="moveStructureItem(${index}, -1)" class="text-slate-300 hover:text-blue-500 text-xs"><i class="fas fa-chevron-up"></i></button>
-                        <button onclick="moveStructureItem(${index}, 1)" class="text-slate-300 hover:text-blue-500 text-xs"><i class="fas fa-chevron-down"></i></button>
-                        <button onclick="removeModule(${index})" class="text-slate-300 hover:text-red-500 text-xs"><i class="fas fa-trash-alt"></i></button>
-                    </div>
+                    ${controls}
                 </div>
-                <div class="${module.collapsed ? 'hidden' : 'block'} px-4 py-3 space-y-2" id="module-${module.id}" ondragover="allowDrop(event)" ondragleave="event.currentTarget.classList.remove('drag-over')" ondrop="handleModuleDrop(event, '${module.id}')">
+                <div class="${module.collapsed ? 'hidden' : 'block'} px-4 py-3 space-y-2" id="module-${module.id}" ${moduleDropAttrs}>
                     ${lessons || '<div class="border border-dashed border-slate-200 rounded-xl text-[11px] text-slate-400 py-4 text-center">Drag lessons here</div>'}
                 </div>
             </div>
@@ -255,15 +266,16 @@
     function renderLessonRow(lessonId, moduleId, index, isStandalone = false) {
         const lesson = lessonCatalog[lessonId];
         const assignedLabel = moduleId ? `In ${moduleTemplates[moduleId]?.title || 'Module'}` : 'Standalone';
+        const reorderControls = state.editingEnabled && !isStandalone ? `
+            <div class="flex flex-col gap-1 text-slate-400">
+                <button onclick="moveLesson('${moduleId}', ${index}, -1)" class="text-[10px] hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
+                <button onclick="moveLesson('${moduleId}', ${index}, 1)" class="text-[10px] hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
+            </div>` : '';
+        const dragAttrs = state.editingEnabled ? `draggable="true" ondragstart="handleLessonDragStart(event, '${lessonId}')" ondragend="clearDragPayload()"` : '';
         return `
             <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm hover:border-blue-300 transition"
-                 draggable="true"
-                 ondragstart="handleLessonDragStart(event, '${lessonId}')"
-                 ondragend="clearDragPayload()">
-                <div class="flex flex-col gap-1 text-slate-400 ${isStandalone ? 'hidden' : ''}">
-                    <button onclick="moveLesson('${moduleId}', ${index}, -1)" class="text-[10px] hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
-                    <button onclick="moveLesson('${moduleId}', ${index}, 1)" class="text-[10px] hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
-                </div>
+                 ${dragAttrs}>
+                ${reorderControls}
                 <div class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400">
                     <i class="fas fa-file-alt"></i>
                 </div>
@@ -275,13 +287,14 @@
                         <span class="text-slate-400">${assignedLabel}</span>
                     </div>
                 </div>
-                <button onclick="removeLesson('${lessonId}')" class="text-slate-300 hover:text-red-500 text-sm"><i class="fas fa-times"></i></button>
+                ${state.editingEnabled ? `<button onclick="removeLesson('${lessonId}')" class="text-slate-300 hover:text-red-500 text-sm"><i class="fas fa-times"></i></button>` : ''}
             </div>
         `;
     }
 
     function renderStandaloneDropzone() {
-        return `<div class="border-2 border-dashed border-slate-300 rounded-2xl text-center py-6 text-sm text-slate-400" ondragover="allowDrop(event)" ondragleave="event.currentTarget.classList.remove('drag-over')" ondrop="handleStandaloneDrop(event)">Drop lessons here to keep them standalone</div>`;
+        const dropAttrs = state.editingEnabled ? 'ondragover="allowDrop(event)" ondragleave="handleDragLeave(event)" ondrop="handleStandaloneDrop(event)"' : '';
+        return `<div class="border-2 border-dashed border-slate-300 rounded-2xl text-center py-6 text-sm text-slate-400" ${dropAttrs}>Drop lessons here to keep them standalone</div>`;
     }
 
     function renderLibrary() {
@@ -295,9 +308,7 @@
             })
             .map(item => `
                 <div class="flex items-center gap-3 border border-slate-200 rounded-2xl px-3 py-2.5 bg-slate-50 hover:bg-white transition shadow-sm"
-                     draggable="true"
-                     ondragstart="handleLessonDragStart(event, '${item.id}')"
-                     ondragend="clearDragPayload()">
+                     ${state.editingEnabled ? `draggable="true" ondragstart="handleLessonDragStart(event, '${item.id}')" ondragend="clearDragPayload()"` : ''}>
                     <div class="w-9 h-9 rounded-xl flex items-center justify-center ${assigned.has(item.id) ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400'}">
                         <i class="fas fa-file-alt text-xs"></i>
                     </div>
@@ -316,6 +327,10 @@
     }
 
     function handleLessonDragStart(event, lessonId) {
+        if (!state.editingEnabled) {
+            event.preventDefault();
+            return;
+        }
         state.dragPayload = { lessonId };
         event.dataTransfer.setData('text/plain', lessonId);
         event.dataTransfer.effectAllowed = 'move';
@@ -326,11 +341,17 @@
     }
 
     function allowDrop(event) {
+        if (!state.editingEnabled) return;
         event.preventDefault();
         event.currentTarget.classList.add('drag-over');
     }
 
+    function handleDragLeave(event) {
+        event.currentTarget.classList.remove('drag-over');
+    }
+
     function handleModuleDrop(event, moduleId) {
+        if (!state.editingEnabled) return;
         event.preventDefault();
         event.currentTarget.classList.remove('drag-over');
         const lessonId = state.dragPayload?.lessonId;
@@ -342,6 +363,7 @@
     }
 
     function handleStandaloneDrop(event) {
+        if (!state.editingEnabled) return;
         event.preventDefault();
         event.currentTarget.classList.remove('drag-over');
         const lessonId = state.dragPayload?.lessonId;
@@ -353,6 +375,7 @@
     }
 
     function moveLessonToModule(lessonId, moduleId) {
+        if (!state.editingEnabled) return;
         removeLessonFromStructure(lessonId);
         const module = state.structure.find(item => item.type === 'module' && item.id === moduleId);
         if (module && !module.lessonIds.includes(lessonId)) {
@@ -361,6 +384,7 @@
     }
 
     function moveLessonToStandalone(lessonId) {
+        if (!state.editingEnabled) return;
         removeLessonFromStructure(lessonId);
         state.structure.push({ type: 'lesson', id: lessonId });
     }
@@ -375,6 +399,7 @@
     }
 
     function moveStructureItem(index, direction) {
+        if (!state.editingEnabled) return;
         const target = index + direction;
         if (target < 0 || target >= state.structure.length) return;
         [state.structure[index], state.structure[target]] = [state.structure[target], state.structure[index]];
@@ -383,6 +408,7 @@
     }
 
     function moveLesson(moduleId, index, direction) {
+        if (!state.editingEnabled) return;
         if (!moduleId) return;
         const module = state.structure.find(item => item.type === 'module' && item.id === moduleId);
         if (!module) return;
@@ -394,12 +420,14 @@
     }
 
     function removeLesson(lessonId) {
+        if (!state.editingEnabled) return;
         removeLessonFromStructure(lessonId);
         setDirty(true);
         renderStructure();
     }
 
     function removeModule(index) {
+        if (!state.editingEnabled) return;
         const module = state.structure[index];
         if (module?.type !== 'module') return;
         module.lessonIds.forEach(id => state.structure.push({ type: 'lesson', id }));
@@ -426,6 +454,7 @@
     }
 
     function addModule() {
+        if (!state.editingEnabled) return;
         const name = prompt('Module name');
         if (!name) return;
         const id = `module-${Date.now()}`;
@@ -436,6 +465,7 @@
     }
 
     function addStandaloneLesson() {
+        if (!state.editingEnabled) return;
         const name = prompt('Lesson title');
         if (!name) return;
         const id = `lesson-${Date.now()}`;
@@ -460,6 +490,20 @@
     function setDirty(value) {
         state.isDirty = value;
         document.getElementById('dirty-indicator').classList.toggle('hidden', !value);
+    }
+
+    function toggleEditingMode() {
+        state.editingEnabled = !state.editingEnabled;
+        syncEditingUI();
+        renderStructure();
+    }
+
+    function syncEditingUI() {
+        const locked = !state.editingEnabled;
+        document.getElementById('lock-icon').className = locked ? 'fas fa-lock' : 'fas fa-unlock';
+        document.getElementById('lock-text').innerText = locked ? 'View Only' : 'Editing Mode';
+        document.getElementById('new-module-btn').disabled = locked;
+        document.getElementById('new-lesson-btn').disabled = locked;
     }
 
     function saveStructure() {
@@ -678,6 +722,7 @@
     });
 
     renderStructure();
+    syncEditingUI();
 </script>
 </body>
 </html>

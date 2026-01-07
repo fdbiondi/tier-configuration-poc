@@ -55,9 +55,13 @@
     <main class="flex-1 flex flex-col min-w-0">
         <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 z-20 shrink-0">
             <div class="flex items-center gap-6">
-                <h1 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    Tier Configuration <span id="dirty-indicator" class="hidden dirty-pulse"></span>
-                </h1>
+                <div>
+                    <p class="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Pre-Recorded Course</p>
+                    <h1 class="text-lg font-bold text-slate-800 flex items-center gap-3">
+                        Structure Screen
+                        <span id="dirty-indicator" class="hidden text-[11px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">Unsaved changes</span>
+                    </h1>
+                </div>
                 <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
                     <button onclick="toggleLock()" id="lock-btn" class="px-3 py-1 text-xs font-bold uppercase flex items-center gap-2 text-slate-600 transition-all hover:text-blue-600">
                         <i class="fas fa-unlock" id="lock-icon"></i> <span id="lock-text">Editing Mode</span>
@@ -66,7 +70,7 @@
             </div>
             <div class="flex items-center gap-3">
                 <button onclick="addNewModule()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Create Module</button>
-                <button onclick="saveChanges()" class="px-6 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-md shadow-blue-500/20">Save Project</button>
+                <button onclick="saveChanges()" class="px-6 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-md shadow-blue-500/20">Save Structure</button>
             </div>
         </header>
 
