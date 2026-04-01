@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Tier Architect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .tier-column { min-width: 360px; width: 360px; transition: all 0.3s ease; }
+        .scroll-container { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 0.5rem; }
+        .scroll-container::-webkit-scrollbar { height: 8px; }
+        .scroll-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        .glass-card { background: white; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 8px 30px -18px rgba(15,23,42,0.35); }
+        .item-inherited { opacity: 0.55; background-color: #f1f5f9; border-style: dashed; cursor: not-allowed !important; }
+        .item-local { border-left: 4px solid #3b82f6; cursor: grab; background-color: white; }
+        .nested-content { margin-left: 1.5rem; border-left: 2px solid #e2e8f0; padding-left: 0.75rem; }
+        .module-dropzone { border: 2px dashed transparent; border-radius: 12px; transition: 0.2s; }
+        .module-dropzone.drag-over { border-color: #3b82f6; background-color: #eff6ff; }
+        .tier-dropzone { height: 0; border: 2px dashed transparent; border-radius: 999px; margin: 0; opacity: 0; transition: 0.2s; }
+        body.dragging .tier-dropzone { height: 8px; margin: 4px 0; opacity: 1; }
+        .tier-dropzone.active { border-color: #3b82f6; background-color: #dbeafe; }
+        .bulk-bar { transform: translateY(-120%); transition: transform 0.25s ease; }
+        .bulk-bar.active { transform: translateY(0); }
+    </style>
+</head>
+<body class="bg-slate-50">
+<div class="flex h-screen">
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 min-h-0">
+        <div class="p-6 flex items-center gap-3 text-white font-semibold text-xl tracking-tight">
+            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            SK
+        </div>
+        <nav class="flex-1 px-4 space-y-2 text-sm">
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-home text-xs w-4"></i> Dashboard</a>
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-800 text-white" href="#"><i class="fas fa-book-open text-xs w-4"></i> Pre-Recorded Admin</a>
+            <a class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-800 transition-colors" href="#"><i class="fas fa-users text-xs w-4"></i> Students</a>
+        </nav>
+        <div class="px-4 py-5 border-t border-slate-800 space-y-2">
+            <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Dataset</p>
+            <select id="dataset-picker" onchange="changeDataset(this.value)" class="w-full text-sm font-semibold text-slate-900 bg-white/90 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="starter">Starter Demo</option>
+                <option value="coursera">Sample: Intro to Machine Learning</option>
+            </select>
+            <p id="dataset-description" class="text-[11px] text-slate-400 leading-snug"></p>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0 min-h-0">
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 z-20 shrink-0">
+            <div class="flex items-center gap-6">
+                <div>
+                    <p class="text-[11px] font-black uppercase tracking-[0.3em] text-slate-400">Pre-Recorded Course</p>
+                    <h1 class="text-lg font-bold text-slate-800 flex items-center gap-3">
+                        Tier Architect
+                        <span id="dirty-indicator" class="hidden text-[11px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">Unsaved changes</span>
+                    </h1>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
+                    <button onclick="toggleLock()" id="lock-btn" class="px-3 py-1 text-xs font-bold uppercase flex items-center gap-2 text-slate-600 transition-all hover:text-blue-600">
+                        <i class="fas fa-unlock" id="lock-icon"></i> <span id="lock-text">Editing Mode</span>
+                    </button>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="addNewModule()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Create Module</button>
+                <button onclick="saveChanges()" class="px-6 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-md shadow-blue-500/20">Save Structure</button>
+            </div>
+        </header>
+
+        <div id="bulk-bar" class="bulk-bar bg-blue-600 text-white px-8 py-3 flex items-center justify-between z-10 absolute top-16 left-64 right-0 hidden">
+            <div class="flex items-center gap-6">
+                <span id="bulk-text" class="font-bold text-sm">0 Items Selected</span>
+                <p class="text-xs text-blue-100">Drag selected items to a Tier or Module to process in bulk.</p>
+            </div>
+            <button onclick="clearSelection()" class="text-xs font-bold uppercase tracking-wider bg-white/10 px-3 py-1 rounded hover:bg-white/20">Cancel</button>
+        </div>
+
+        <section class="border-b border-slate-200 bg-white px-8 py-4 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 flex-1">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute text-slate-400 left-3 top-1/2 -translate-y-1/2 text-xs"></i>
+                    <input id="search-input" oninput="handleSearch(this.value)" type="text" placeholder="Search lessons or modules..."
+                           class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked onchange="toggleFilter('assigned', this.checked)" class="w-4 h-4 text-blue-600 rounded border-slate-300">
+                    Assigned
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked onchange="toggleFilter('unassigned', this.checked)" class="w-4 h-4 text-blue-600 rounded border-slate-300">
+                    Unassigned
+                </label>
+            </div>
+        </section>
+
+        <section class="flex-1 px-8 py-6 overflow-hidden min-h-0 bg-slate-50/60">
+            <div class="grid grid-cols-[380px_1fr] gap-6 h-full min-h-0">
+                <div class="flex flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Lesson Library</p>
+                            <p class="text-sm font-semibold text-slate-700">All lessons & modules</p>
+                        </div>
+                        <span id="lib-count" class="text-[10px] font-black text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full uppercase tracking-widest">0</span>
+                    </div>
+                    <div id="library-list" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3"></div>
+                </div>
+
+                <div class="flex flex-col min-h-0 bg-white border border-slate-200 rounded-3xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-[0.35em] text-slate-400">Tier Columns</p>
+                            <p class="text-sm text-slate-500">Drag from the library or reorder inside modules. Columns inherit left to right.</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Local</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-slate-300"></span> Inherited</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-h-0 overflow-hidden">
+                        <div class="scroll-container h-full" id="dashboard"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    let state = {
+        isLocked: false,
+        isDirty: false,
+        searchTerm: '',
+        filters: { assigned: true, unassigned: true },
+        selectedIds: new Set(),
+        collapsed: {},
+        isDragging: false,
+        currentDataset: 'starter'
+    };
+
+    const datasetTemplates = {
+        starter: {
+            label: 'Starter Demo',
+            description: 'Lightweight mock data with simple modules.',
+            rawData: [
+                { id: 'l1', title: '01. Intro to Framework', duration: '12m', type: 'lesson' },
+                { id: 'l2', title: '02. Dynamic Routing', duration: '25m', type: 'lesson' },
+                { id: 'l3', title: '03. Global State Mgmt', duration: '40m', type: 'lesson' },
+                { id: 'l4', title: '04. Edge Functions', duration: '30m', type: 'lesson' },
+                { id: 'l5', title: '05. Deploy & Monitor', duration: '22m', type: 'lesson' },
+                { id: 'm1', title: 'Module: Architecture', type: 'module', children: ['l1', 'l2'] },
+                { id: 'm2', title: 'Module: Advanced Dev', type: 'module', children: ['l3'] }
+            ],
+            tiers: [
+                { id: 't1', key: 'base', tierLabel: 'Tier 1', description: 'Canonical structure everyone inherits', name: 'Base', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'm1', position: 0 }] },
+                { id: 't2', key: 'plus', tierLabel: 'Tier 2', description: 'Adds intermediate lessons', name: 'Plus', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'l3', position: 1 }] },
+                { id: 't3', key: 'pro', tierLabel: 'Tier 3', description: 'Complete catalog access', name: 'Pro', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'l4', position: 2 }, { id: 'm2', position: 3 }] },
+                { id: 't4', key: 'enterprise', tierLabel: 'Tier 4', description: 'Enterprise-only extras', name: 'Enterprise', badgeClass: 'text-emerald-600 bg-emerald-50 border-emerald-100', localItems: [{ id: 'l5', position: 5 }] }
+            ]
+        },
+        coursera: {
+            label: 'Sample: Intro to Machine Learning',
+            description: 'Inspired by Coursera’s ML foundations course outline.',
+            rawData: [
+                { id: 'ml_l1', title: 'Welcome & Orientation', duration: '6m', type: 'lesson' },
+                { id: 'ml_l2', title: 'What is Machine Learning?', duration: '15m', type: 'lesson' },
+                { id: 'ml_l3', title: 'Supervised vs Unsupervised', duration: '18m', type: 'lesson' },
+                { id: 'ml_l4', title: 'Linear Regression Intuition', duration: '22m', type: 'lesson' },
+                { id: 'ml_l5', title: 'Gradient Descent Demo', duration: '28m', type: 'lesson' },
+                { id: 'ml_l6', title: 'Logistic Regression Basics', duration: '24m', type: 'lesson' },
+                { id: 'ml_l7', title: 'Regularization Strategies', duration: '26m', type: 'lesson' },
+                { id: 'ml_l8', title: 'Neural Networks Overview', duration: '34m', type: 'lesson' },
+                { id: 'ml_l9', title: 'Case Study: Face Recognition', duration: '20m', type: 'lesson' },
+                { id: 'ml_l10', title: 'Practical Advice & Error Analysis', duration: '30m', type: 'lesson' },
+                { id: 'ml_m1', title: 'Week 1: Foundations', type: 'module', children: ['ml_l1', 'ml_l2', 'ml_l3'] },
+                { id: 'ml_m2', title: 'Week 2: Linear Models', type: 'module', children: ['ml_l4', 'ml_l5'] },
+                { id: 'ml_m3', title: 'Week 3: Classification', type: 'module', children: ['ml_l6', 'ml_l7'] },
+                { id: 'ml_m4', title: 'Week 4: Beyond Basics', type: 'module', children: ['ml_l8', 'ml_l9', 'ml_l10'] }
+            ],
+            tiers: [
+                { id: 'ct1', key: 'base', tierLabel: 'Tier 1', description: 'Auditor access (Week 1 only)', name: 'Auditor', badgeClass: 'text-blue-600 bg-blue-50 border-blue-100', localItems: [{ id: 'ml_m1', position: 0 }] },
+                { id: 'ct2', key: 'plus', tierLabel: 'Tier 2', description: 'Certificate track content', name: 'Certificate', badgeClass: 'text-purple-600 bg-purple-50 border-purple-100', localItems: [{ id: 'ml_m2', position: 2 }] },
+                { id: 'ct3', key: 'pro', tierLabel: 'Tier 3', description: 'Applied labs and projects', name: 'Applied', badgeClass: 'text-rose-600 bg-rose-50 border-rose-100', localItems: [{ id: 'ml_m3', position: 3 }] },
+                { id: 'ct4', key: 'enterprise', tierLabel: 'Tier 4', description: 'Enterprise lab extensions', name: 'Enterprise', badgeClass: 'text-emerald-600 bg-emerald-50 border-emerald-100', localItems: [{ id: 'ml_m4', position: 4 }] }
+            ]
+        }
+    };
+
+    let rawData = [];
+    let tiers = [];
+    let tierRenderMeta = {};
+    let tierModuleOverrides = {};
+    let moduleRenderMeta = {};
+
+    function cloneData(data) { return JSON.parse(JSON.stringify(data)); }
+
+    function changeDataset(id) {
+        const template = datasetTemplates[id];
+        if (!template) return;
+        state.currentDataset = id;
+        rawData = cloneData(template.rawData);
+        tiers = cloneData(template.tiers);
+        tierModuleOverrides = {};
+        moduleRenderMeta = {};
+        state.collapsed = {};
+        clearSelection(true);
+        updateBulkBar();
+        setDirty(false);
+        updateDatasetMeta();
+        const picker = document.getElementById('dataset-picker');
+        if (picker) picker.value = id;
+        render();
+    }
+
+    function updateDatasetMeta() {
+        const template = datasetTemplates[state.currentDataset];
+        const desc = document.getElementById('dataset-description');
+        if (desc) desc.innerText = template ? template.description : '';
+    }
+
+    function render() {
+        const dashboard = document.getElementById('dashboard');
+        document.querySelectorAll('.tier-instance').forEach(el => el.remove());
+        tierRenderMeta = {};
+        moduleRenderMeta = {};
+        renderLibrary();
+
+        let inheritedIds = [];
+        tiers.forEach((tier, index) => {
+            const tierCol = document.createElement('div');
+            tierCol.className = 'tier-column tier-instance flex flex-col h-full';
+            const currentInherited = [...inheritedIds];
+            const sortedLocalItems = [...tier.localItems].sort((a, b) => (a.position || 0) - (b.position || 0));
+            inheritedIds = [...inheritedIds, ...sortedLocalItems.map(li => li.id)];
+            const combinedItems = buildCombinedItems(currentInherited, sortedLocalItems);
+            tierRenderMeta[tier.id] = { combinedItems };
+
+            let listContent = '';
+            if (!state.isLocked) {
+                listContent += renderDropZone(tier.id, combinedItems[0]?.key || '');
+            }
+            combinedItems.forEach((entry, idx) => {
+                listContent += renderComponent(entry.id, entry.type === 'inherited', tier.id, idx);
+                if (!state.isLocked) {
+                    listContent += renderDropZone(tier.id, combinedItems[idx + 1]?.key || '');
+                }
+            });
+
+            tierCol.innerHTML = `
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.35em] text-slate-400">${tier.tierLabel}</p>
+                        <p class="text-[11px] text-slate-500">${tier.description}</p>
+                    </div>
+                    <span class="text-[11px] font-bold border rounded-full px-3 py-1 uppercase tracking-widest ${tier.badgeClass}">${tier.name}</span>
+                </div>
+                <div class="glass-card flex-1 flex flex-col overflow-hidden">
+                    <div class="flex-1 overflow-y-auto p-4 space-y-3"
+                         ondragover="handleTierDragOver(event)" ondrop="handleDropAtPosition(event, '${tier.id}', '')">
+                        ${listContent}
+                        ${!state.isLocked && combinedItems.length === 0 ? `<div class="border-2 border-dashed border-slate-100 rounded-xl py-12 text-center text-[11px] text-slate-400 font-medium">Drop items to add to this tier</div>` : ''}
+                    </div>
+                </div>`;
+            dashboard.appendChild(tierCol);
+        });
+    }
+
+    function buildCombinedItems(inheritedIds, localItems) {
+        const combined = [];
+        inheritedIds.forEach((id, idx) => combined.push({ id, type: 'inherited', position: idx, key: `inherited|${id}` }));
+        localItems.forEach((item, idx) => {
+            const pos = typeof item.position === 'number' ? item.position : inheritedIds.length + idx + 1;
+            combined.push({ id: item.id, type: 'local', position: pos, key: `local|${item.id}` });
+        });
+        combined.sort((a, b) => a.position - b.position);
+        return combined;
+    }
+
+    function getModuleOverrideKey(tierId, moduleId) { return `${tierId}_${moduleId}`; }
+    function getTierIndex(tierId) { return tiers.findIndex(t => t.id === tierId); }
+
+    function buildModuleCombinedChildren(module, tierId, isModuleInherited) {
+        const baseChildren = module.children || [];
+        const combined = [];
+        const tierIndex = getTierIndex(tierId);
+
+        baseChildren.forEach((childId, idx) => {
+            combined.push({ id: childId, type: isModuleInherited ? 'inherited' : 'local', position: idx, key: `base|${module.id}|${idx}|${childId}`, source: 'base', owner: null });
+        });
+
+        if (tierIndex > 0) {
+            for (let i = 0; i < tierIndex; i++) {
+                const upstreamTier = tiers[i];
+                const upstreamKey = getModuleOverrideKey(upstreamTier.id, module.id);
+                const upstreamOverrides = tierModuleOverrides[upstreamKey] || [];
+                upstreamOverrides.forEach((entry, idx) => {
+                    combined.push({ id: entry.id, type: 'inherited', position: typeof entry.position === 'number' ? entry.position : baseChildren.length + idx + 1, key: `override|${module.id}|${upstreamTier.id}|${entry.id}`, source: 'override', owner: upstreamTier.id });
+                });
+            }
+        }
+
+        const currentKey = getModuleOverrideKey(tierId, module.id);
+        const currentOverrides = tierModuleOverrides[currentKey] || [];
+        currentOverrides.forEach((entry, idx) => {
+            combined.push({ id: entry.id, type: 'local', position: typeof entry.position === 'number' ? entry.position : baseChildren.length + idx + 1, key: `override|${module.id}|${tierId}|${entry.id}`, source: 'override', owner: tierId });
+        });
+
+        combined.sort((a, b) => (a.position || 0) - (b.position || 0));
+        return combined;
+    }
+
+    function renderDropZone(tierId, beforeKey) {
+        if (state.isLocked) return '';
+        const key = beforeKey || '';
+        return `<div class="tier-dropzone" ondragover="handleTierDragOver(event)" ondragenter="handleDropzoneEnter(event)" ondragleave="handleDropzoneLeave(event)" ondrop="handleDropAtPosition(event, '${tierId}', '${key}')"></div>`;
+    }
+
+    function renderComponent(id, isInherited, tierId, index) {
+        const item = rawData.find(i => i.id === id);
+        if (!item) return '';
+        const isModule = item.type === 'module';
+        const isCollapsed = state.collapsed[`${tierId}_${id}`];
+        let moduleChildrenCombined = [];
+        if (isModule) {
+            moduleChildrenCombined = buildModuleCombinedChildren(item, tierId, isInherited);
+            moduleRenderMeta[getModuleOverrideKey(tierId, id)] = moduleChildrenCombined;
+        }
+
+        return `
+            <div class="${isModule && !isInherited && !state.isLocked ? 'module-dropzone' : ''}"
+                 ${isModule && !isInherited && !state.isLocked ? `ondragover="handleModDragOver(event)" ondragleave="handleModDragLeave(event)" ondrop="handleModDrop(event, '${id}')"` : ''}>
+                <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white shadow-sm transition-all ${isInherited ? 'item-inherited' : 'item-local hover:shadow-md'}"
+                     ${!isInherited && !state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${id}')"` : ''}>
+
+                    <div class="flex flex-col gap-1 ${isInherited || state.isLocked ? 'hidden' : ''}">
+                        <button onclick="moveItem('${tierId}', '${id}', -1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-up"></i></button>
+                        <button onclick="moveItem('${tierId}', '${id}', 1)" class="text-[9px] text-slate-300 hover:text-blue-500"><i class="fas fa-chevron-down"></i></button>
+                    </div>
+
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center ${isModule ? 'bg-blue-50 text-blue-500' : 'bg-slate-50 text-slate-400'}">
+                        <i class="fas ${isModule ? 'fa-folder' : 'fa-file-alt'} text-xs"></i>
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[11px] font-bold text-slate-700 truncate">${item.title}</div>
+                        ${isModule ? `<div class="text-[9px] text-blue-500/60 font-black uppercase tracking-tighter">Module Container</div>` : `<div class="text-[9px] text-slate-400 uppercase font-medium">${item.duration}</div>`}
+                    </div>
+
+                    ${isModule ? `
+                        <button onclick="toggleCollapse('${tierId}', '${id}')" class="text-slate-400 hover:text-blue-600 p-2 transition-transform ${isCollapsed ? '' : 'rotate-90'}">
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </button>
+                    ` : ''}
+
+                    ${!isInherited && !state.isLocked ? `
+                        <button onclick="removeItem('${tierId}', '${id}')" class="text-slate-200 hover:text-red-500 p-1"><i class="fas fa-times-circle text-sm"></i></button>
+                    ` : `<i class="fas fa-lock text-[10px] text-slate-300"></i>`}
+                </div>
+                ${isModule && !isCollapsed ? `
+                    <div class="nested-content mt-2 space-y-2">
+                        ${!state.isLocked ? renderModuleChildDropZone(tierId, id, moduleChildrenCombined[0]?.key || '', isInherited) : ''}
+                        ${moduleChildrenCombined.length === 0 ? `<div class="p-3 border border-dashed border-slate-100 rounded-lg text-center text-[10px] text-slate-300">Empty Module</div>` : ''}
+                        ${moduleChildrenCombined.map((childEntry, idx) => `
+                            ${renderComponent(childEntry.id, childEntry.type === 'inherited', tierId)}
+                            ${!state.isLocked ? renderModuleChildDropZone(tierId, id, moduleChildrenCombined[idx + 1]?.key || '', isInherited) : ''}
+                        `).join('')}
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    function renderModuleChildDropZone(tierId, moduleId, beforeKey, isModuleInherited) {
+        const key = beforeKey || '';
+        return `<div class="tier-dropzone" ondragover="handleTierDragOver(event)" ondragenter="handleDropzoneEnter(event)" ondragleave="handleDropzoneLeave(event)" ondrop="handleModuleChildDrop(event, '${tierId}', '${moduleId}', '${key}', ${isModuleInherited ? 'true' : 'false'})"></div>`;
+    }
+
+    function renderLibrary() {
+        const libList = document.getElementById('library-list');
+        const overrideAssigned = Object.values(tierModuleOverrides).flatMap(entries => entries.map(e => e.id));
+        const moduleAssigned = rawData.filter(item => item.type === 'module').flatMap(m => m.children);
+        const assignedIds = new Set([
+            ...tiers.flatMap(t => t.localItems.map(li => li.id)),
+            ...overrideAssigned,
+            ...moduleAssigned
+        ]);
+
+        const filtered = rawData.filter(item => {
+            const matchesSearch = item.title.toLowerCase().includes(state.searchTerm.toLowerCase());
+            const isAssigned = assignedIds.has(item.id);
+            const matchesFilter = (isAssigned && state.filters.assigned) || (!isAssigned && state.filters.unassigned);
+            return matchesSearch && matchesFilter;
+        });
+
+        libList.innerHTML = filtered.map(item => `
+            <div class="glass-card p-3 flex items-center gap-3 transition-all hover:border-blue-300 group ${state.selectedIds.has(item.id) ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-400' : ''}"
+                 ${!state.isLocked ? `draggable="true" ondragstart="handleDragStart(event, '${item.id}')"` : ''}>
+                <input type="checkbox" ${state.selectedIds.has(item.id) ? 'checked' : ''} onchange="toggleSelection('${item.id}')" class="w-4 h-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500">
+                <div class="flex-1 cursor-grab active:cursor-grabbing">
+                    <div class="text-xs font-bold text-slate-700">${item.title}</div>
+                    <div class="text-[9px] text-slate-400 uppercase tracking-widest font-bold">${item.type}</div>
+                </div>
+                <i class="fas fa-grip-vertical text-slate-200 group-hover:text-blue-300 transition-colors"></i>
+            </div>
+        `).join('');
+        document.getElementById('lib-count').innerText = filtered.length;
+    }
+
+    function handleDragStart(e, id) {
+        if (state.isLocked) { e.preventDefault(); return; }
+        if (!state.selectedIds.has(id)) { clearSelection(true); state.selectedIds.add(id); }
+        e.dataTransfer.setData('text/plain', 'bulk_transfer');
+        updateBulkBar();
+        setDragging(true);
+        setTimeout(renderLibrary, 0);
+    }
+
+    function handleDropAtPosition(e, targetTierId, beforeKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (state.isLocked) return;
+        if (e.currentTarget?.classList) e.currentTarget.classList.remove('active');
+        const tier = tiers.find(t => t.id === targetTierId);
+        if (!tier) return;
+        const ids = Array.from(state.selectedIds);
+        if (ids.length === 0) return;
+        const combined = (tierRenderMeta[targetTierId]?.combinedItems) || [];
+        const insertionPositions = calculateInsertionPositions(combined, beforeKey, ids.length);
+
+        ids.forEach((id, idx) => {
+            const existing = tier.localItems.find(li => li.id === id);
+            const position = insertionPositions[idx];
+            if (existing) {
+                existing.position = position;
+            } else {
+                tier.localItems.push({ id, position });
+            }
+            setDirty(true);
+        });
+
+        clearSelection();
+        render();
+    }
+
+    function calculateInsertionPositions(combined, beforeKey, count) {
+        if (combined.length === 0) {
+            return Array.from({ length: count }, (_, idx) => idx);
+        }
+        const nextIdx = beforeKey ? combined.findIndex(item => item.key === beforeKey) : -1;
+        let prevPos;
+        let nextPos;
+        if (nextIdx === -1) {
+            prevPos = combined[combined.length - 1].position;
+            nextPos = prevPos + (count + 1);
+        } else {
+            nextPos = combined[nextIdx].position;
+            prevPos = nextIdx > 0 ? combined[nextIdx - 1].position : nextPos - (count + 1);
+        }
+        const interval = (nextPos - prevPos) / (count + 1);
+        return Array.from({ length: count }, (_, idx) => prevPos + interval * (idx + 1));
+    }
+
+    function handleModDrop(e, moduleId) {
+        e.preventDefault(); e.stopPropagation();
+        handleModDragLeave(e);
+        const module = rawData.find(m => m.id === moduleId);
+
+        state.selectedIds.forEach(id => {
+            tiers.forEach(t => t.localItems = t.localItems.filter(li => li.id !== id));
+            removeFromAllModules(id);
+            module.children.push(id);
+        });
+        clearSelection();
+        setDirty(true);
+        render();
+    }
+
+    function handleModuleChildDrop(e, tierId, moduleId, beforeKey, moduleInherited) {
+        e.preventDefault(); e.stopPropagation();
+        handleDropzoneLeave(e);
+        if (state.isLocked) return;
+        const module = rawData.find(m => m.id === moduleId);
+        if (!module) return;
+        const ids = Array.from(state.selectedIds);
+        if (ids.length === 0) return;
+
+        ids.forEach(id => {
+            tiers.forEach(t => t.localItems = t.localItems.filter(li => li.id !== id));
+            removeFromAllModules(id);
+        });
+
+        const moduleKey = getModuleOverrideKey(tierId, moduleId);
+        const combined = moduleRenderMeta[moduleKey] || [];
+
+        if (moduleInherited) {
+            const overrides = tierModuleOverrides[moduleKey] || [];
+            const insertionPositions = calculateInsertionPositions(combined, beforeKey, ids.length);
+            ids.forEach((id, idx) => {
+                const position = insertionPositions[idx];
+                const existing = overrides.find(o => o.id === id);
+                if (existing) {
+                    existing.position = position;
+                } else {
+                    overrides.push({ id, position });
+                }
+            });
+            tierModuleOverrides[moduleKey] = overrides;
+        } else {
+            let insertIndex = module.children.length;
+            if (beforeKey) {
+                const nextEntry = combined.find(entry => entry.key === beforeKey);
+                if (nextEntry && nextEntry.source === 'base') {
+                    const baseIndex = module.children.indexOf(nextEntry.id);
+                    if (baseIndex >= 0) insertIndex = baseIndex;
+                }
+            }
+            module.children.splice(insertIndex, 0, ...ids);
+        }
+
+        clearSelection();
+        setDirty(true);
+        render();
+    }
+
+    function toggleSelection(id) {
+        state.selectedIds.has(id) ? state.selectedIds.delete(id) : state.selectedIds.add(id);
+        updateBulkBar();
+        renderLibrary();
+    }
+
+    function setDirty(val) {
+        state.isDirty = val;
+        document.getElementById('dirty-indicator').classList.toggle('hidden', !val);
+    }
+
+    function handleTierDragOver(e) {
+        if (state.isLocked) return;
+        e.preventDefault();
+    }
+
+    function handleDropzoneEnter(e) {
+        if (state.isLocked) return;
+        e.preventDefault();
+        e.currentTarget.classList.add('active');
+    }
+
+    function handleDropzoneLeave(e) {
+        e.currentTarget.classList.remove('active');
+    }
+
+    function saveChanges() {
+        setDirty(false);
+        alert('Structure persisted successfully.');
+    }
+
+    function toggleLock() {
+        state.isLocked = !state.isLocked;
+        document.getElementById('lock-icon').className = state.isLocked ? 'fas fa-lock' : 'fas fa-unlock';
+        document.getElementById('lock-text').innerText = state.isLocked ? 'View Only' : 'Editing Mode';
+        render();
+    }
+
+    function moveItem(tierId, itemId, dir) {
+        const tier = tiers.find(t => t.id === tierId);
+        if (!tier) return;
+        const meta = tierRenderMeta[tierId];
+        if (!meta) return;
+        const combined = meta.combinedItems;
+        const currentIndex = combined.findIndex(entry => entry.type === 'local' && entry.id === itemId);
+        if (currentIndex === -1) return;
+        const targetIndex = currentIndex + dir;
+        if (targetIndex < 0 || targetIndex >= combined.length) return;
+        const localItem = tier.localItems.find(li => li.id === itemId);
+        if (!localItem) return;
+
+        let prevPos;
+        let nextPos;
+        if (dir < 0) {
+            nextPos = combined[targetIndex].position;
+            prevPos = targetIndex > 0 ? combined[targetIndex - 1].position : nextPos - 1;
+        } else {
+            prevPos = combined[targetIndex].position;
+            nextPos = targetIndex + 1 < combined.length ? combined[targetIndex + 1].position : prevPos + 1;
+        }
+        localItem.position = (prevPos + nextPos) / 2;
+        setDirty(true);
+        render();
+    }
+
+    function toggleCollapse(t, m) {
+        state.collapsed[`${t}_${m}`] = !state.collapsed[`${t}_${m}`];
+        render();
+    }
+    function setDragging(val) {
+        state.isDragging = val;
+        document.body.classList.toggle('dragging', val);
+    }
+    function handleSearch(v) { state.searchTerm = v; renderLibrary(); }
+    function toggleFilter(k, v) { state.filters[k] = v; renderLibrary(); }
+    function clearSelection(skipRender = false) { state.selectedIds.clear(); updateBulkBar(); if (!skipRender) renderLibrary(); }
+    function removeItem(tId, lId) {
+        const tier = tiers.find(t => t.id === tId);
+        if (tier) {
+            tier.localItems = tier.localItems.filter(i => i.id !== lId);
+        }
+        removeFromAllModules(lId);
+        Object.keys(tierModuleOverrides).forEach(key => {
+            const [ownerTier] = key.split('_');
+            if (ownerTier === tId) {
+                tierModuleOverrides[key] = tierModuleOverrides[key].filter(entry => entry.id !== lId);
+                if (tierModuleOverrides[key].length === 0) delete tierModuleOverrides[key];
+            }
+        });
+        setDirty(true);
+        render();
+    }
+    function removeFromAllModules(id) {
+        rawData.forEach(item => {
+            if (item.type === 'module') {
+                item.children = item.children.filter(child => child !== id);
+            }
+        });
+        Object.keys(tierModuleOverrides).forEach(key => {
+            tierModuleOverrides[key] = tierModuleOverrides[key].filter(entry => entry.id !== id);
+            if (tierModuleOverrides[key].length === 0) delete tierModuleOverrides[key];
+        });
+    }
+    function handleModDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+    function handleModDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+    function addNewModule() {
+        const name = prompt('Module Name:');
+        if (name) {
+            rawData.push({ id: 'm' + Date.now(), title: name, type: 'module', children: [] });
+            setDirty(true);
+            render();
+        }
+    }
+
+    function updateBulkBar() {
+        const bar = document.getElementById('bulk-bar');
+        const hasSelection = state.selectedIds.size > 0;
+        bar.classList.toggle('hidden', !hasSelection);
+        bar.classList.toggle('active', hasSelection);
+        document.getElementById('bulk-text').innerText = `${state.selectedIds.size} Items Selected`;
+    }
+
+    document.addEventListener('dragend', () => setDragging(false));
+
+    window.addEventListener('beforeunload', (e) => {
+        if (state.isDirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    changeDataset('starter');
+</script>
+</body>
+</html>
